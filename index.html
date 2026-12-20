@@ -6204,7 +6204,7 @@
                           <div class="text-[10px] text-slate-500 font-medium pl-6">Export struktur roster jadwal belajar mengajar lengkap ke format sheet.</div>
                         </td>
                         <td class="py-2.5 px-3 text-center">
-                          <button type="button" onclick="mintaPasswordDownloadKbm('roster_kbm')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-lg text-[10px] uppercase tracking-wider transition shadow-sm cursor-pointer"><i class="fa-solid fa-lock"></i> Buka Link</button>
+                          <button type="button" onclick="mintaPasswordDownloadKbm('roster_kbm')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-[10px] uppercase tracking-wider transition shadow-sm cursor-pointer"><i class="fa-solid fa-file-excel"></i> Download Excel</button>
                         </td>
                         <td class="py-2.5 px-3 text-center text-slate-400 font-bold">-</td>
                       </tr>
@@ -16467,7 +16467,7 @@ ${bodyHtml}
         label: "Roster KBM",
         role: "guru_pengasuh",
         title: "KHUSUS GURU & PENGASUH",
-        url: "https://6ab8572b6482efa64806aa50--unrivaled-jelly-d3640b.netlify.app/"
+        mode: "export_roster_excel"
       },
       pelanggaran_adab: {
         label: "Pelanggaran Adab",
@@ -16603,11 +16603,474 @@ ${bodyHtml}
       return !!passOk;
     }
 
+    window.exportRosterKbmExcel = async function() {
+      if (!window.ExcelJS || !window.saveAs) {
+        Swal.fire('Library Belum Siap', 'Library ExcelJS atau FileSaver belum termuat. Silakan refresh halaman.', 'error');
+        return;
+      }
+
+      Swal.fire({
+        title: 'Membuat File Excel Roster...',
+        html: 'Mengambil data jadwal &amp; guru melalui server proxy aman.',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      try {
+        const [snapStaf, snapJadwal] = await Promise.all([
+          apiGet("biodata", "password_staf"),
+          apiGet("biodata", "jam_mapel")
+        ]);
+
+        const stafObj = (snapStaf && typeof snapStaf.exists === 'function' && snapStaf.exists()) ? (snapStaf.val() || {}) : {};
+        const rawData = (snapJadwal && typeof snapJadwal.exists === 'function' && snapJadwal.exists()) ? snapJadwal.val() : null;
+
+        if (!rawData || typeof rawData !== 'object') {
+          Swal.fire('Kosong', 'Data jadwal KBM tidak ditemukan di database.', 'warning');
+          return;
+        }
+
+        const kamusGuru = {};
+        Object.values(stafObj).forEach(data => {
+          if (data && data.namaAsli && data.id) {
+            kamusGuru[String(data.namaAsli).trim()] = String(data.id).trim();
+          }
+        });
+
+        const getInisialGuru = (namaAsli) => {
+          if (!namaAsli || namaAsli === '-') return '';
+          const namaTrim = String(namaAsli).trim();
+          if (kamusGuru[namaTrim]) return kamusGuru[namaTrim];
+
+          for (const key in kamusGuru) {
+            const namaKunci = key.split(',')[0].replace(/Ust\.|Usth\./gi, '').trim();
+            if (namaKunci && namaTrim.includes(namaKunci)) return kamusGuru[key];
+          }
+
+          const clean = namaTrim.replace(/Ust\.|Usth\.|S\.Pd\.I|S\.Pd|C\.PQI\.|C\.EQL\.|M\.Pd|S\.Ag|Lc\.|,/gi, '').trim();
+          const words = clean.split(/\s+/).filter(w => w.length > 0);
+          if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+          if (words.length === 1 && words[0].length >= 2) return words[0].substring(0, 2).toUpperCase();
+          return namaTrim;
+        };
+
+        const getDaysCount = (year, month, dayOfWeek) => {
+          let count = 0;
+          const d = new Date(year, month, 1);
+          while (d.getMonth() === month) {
+            if (d.getDay() === dayOfWeek) count++;
+            d.setDate(d.getDate() + 1);
+          }
+          return count;
+        };
+
+        const dataMap = {};
+        const uniqueClassesSet = new Set();
+        const timesPerDay = {};
+        const teacherSchedules = {};
+        const teacherSlotsPerDay = {};
+        const getSingkatanJK = (jk) => (jk || '').toLowerCase() === 'putra' ? 'Pa' : 'Pi';
+
+        Object.values(rawData).forEach(item => {
+          if (!item) return;
+          const labelKelas = `${String(item.kelas).trim()} ${getSingkatanJK(item.jenisKelamin)}`;
+          uniqueClassesSet.add(labelKelas);
+
+          if (!dataMap[item.hari]) dataMap[item.hari] = {};
+          if (!dataMap[item.hari][item.jamMasuk]) dataMap[item.hari][item.jamMasuk] = {};
+          dataMap[item.hari][item.jamMasuk][labelKelas] = { mapel: item.namaMapel, guru: item.namaGuru };
+
+          if (!timesPerDay[item.hari]) timesPerDay[item.hari] = new Set();
+          timesPerDay[item.hari].add(item.jamMasuk);
+
+          const namaAsliGuru = item.namaGuru ? String(item.namaGuru).trim() : "";
+          if (namaAsliGuru && namaAsliGuru !== "-") {
+            if (!teacherSchedules[namaAsliGuru]) teacherSchedules[namaAsliGuru] = [];
+            teacherSchedules[namaAsliGuru].push({
+              hari: item.hari,
+              waktu: item.jamMasuk,
+              kelas: labelKelas,
+              mapel: item.namaMapel
+            });
+
+            if (!teacherSlotsPerDay[namaAsliGuru]) teacherSlotsPerDay[namaAsliGuru] = {};
+            if (!teacherSlotsPerDay[namaAsliGuru][item.hari]) teacherSlotsPerDay[namaAsliGuru][item.hari] = new Set();
+            teacherSlotsPerDay[namaAsliGuru][item.hari].add(item.jamMasuk);
+          }
+        });
+
+        const uniqueClasses = Array.from(uniqueClassesSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        const kelasPutra = uniqueClasses.filter(c => c.toLowerCase().includes('pa'));
+        const kelasPutri = uniqueClasses.filter(c => c.toLowerCase().includes('pi'));
+
+        const pastelColors = [
+          'FFFFB3BA', 'FFFFDFBA', 'FFBAFFC9', 'FFBAE1FF', 'FFD8B4E2', 'FFC4FAF8', 'FFF2C2E0', 'FFD1F2A5', 'FFFFC4C4', 'FFFFE5B4',
+          'FFD4F0F0', 'FFE6E6FA', 'FFFFD1DC', 'FFAEC6CF', 'FFB39EB5', 'FFFFB997', 'FFF6E8B3', 'FFC1E1C1', 'FFCBAACB', 'FFE2F0CB',
+          'FFFF9CEE', 'FFB5EAD7', 'FFC7CEEA', 'FFF3B0C3', 'FFEDD2F3', 'FF84B6F4', 'FFFDFFB6', 'FFCAFFBF', 'FF9BF6FF', 'FFA0C4FF'
+        ];
+        const teacherColorMap = {};
+        let colorIdx = 0;
+        const getTeacherColor = (inisial) => {
+          if (!teacherColorMap[inisial]) {
+            teacherColorMap[inisial] = pastelColors[colorIdx % pastelColors.length];
+            colorIdx++;
+          }
+          return teacherColorMap[inisial];
+        };
+
+        const workbook = new window.ExcelJS.Workbook();
+        const fontTitle = { name: 'Times New Roman', size: 25, bold: true };
+        const fontSubtitle = { name: 'Times New Roman', size: 20, bold: true };
+        const fontBaris3 = { name: 'Times New Roman', size: 20, bold: true };
+        const fontHeaderTabel = { name: 'Times New Roman', size: 11, bold: true };
+        const fontNormal = { name: 'Times New Roman', size: 10 };
+        const alignCenter = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        const alignLeft = { vertical: 'middle', horizontal: 'left', wrapText: true };
+        const borderAll = {
+          top: { style: 'thin' }, left: { style: 'thin' },
+          bottom: { style: 'thin' }, right: { style: 'thin' }
+        };
+
+        const buildRosterSheet = (sheetName, classesArray, pageSetupOptions = null) => {
+          if (classesArray.length === 0) return;
+          const colCount = 2 + (classesArray.length * 2);
+          const setup = pageSetupOptions || {
+            paperSize: 14, orientation: 'landscape',
+            fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+            margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 }
+          };
+
+          const worksheet = workbook.addWorksheet(sheetName, { pageSetup: setup });
+
+          worksheet.mergeCells(1, 1, 1, colCount);
+          const cellTitle1 = worksheet.getCell(1, 1);
+          cellTitle1.value = 'ROSTER KEGIATAN BELAJAR MENGAJAR';
+          cellTitle1.font = fontTitle; cellTitle1.alignment = alignCenter;
+
+          worksheet.mergeCells(2, 1, 2, colCount);
+          const cellTitle2 = worksheet.getCell(2, 1);
+          cellTitle2.value = 'PONDOK PESANTREN IBNUL JAUZY - KEC. BINJAI - KAB. LANGKAT - PROV. SUMUT';
+          cellTitle2.font = fontSubtitle; cellTitle2.alignment = alignCenter;
+
+          worksheet.mergeCells(3, 1, 3, colCount);
+          const cellTitle3 = worksheet.getCell(3, 1);
+          cellTitle3.value = 'SEMESTER GANJIL - TP. 2026/2027';
+          cellTitle3.font = fontBaris3; cellTitle3.alignment = alignCenter;
+
+          worksheet.getRow(4).height = 10;
+          worksheet.getRow(5).height = 35;
+          worksheet.getRow(6).height = 35;
+
+          worksheet.mergeCells(5, 1, 6, 1);
+          const cellHari = worksheet.getCell(5, 1);
+          cellHari.value = 'HARI'; cellHari.font = fontHeaderTabel; cellHari.alignment = alignCenter;
+
+          worksheet.mergeCells(5, 2, 6, 2);
+          const cellWaktu = worksheet.getCell(5, 2);
+          cellWaktu.value = 'WAKTU'; cellWaktu.font = fontHeaderTabel; cellWaktu.alignment = alignCenter;
+
+          worksheet.mergeCells(5, 3, 5, colCount);
+          const cellKelas = worksheet.getCell(5, 3);
+          cellKelas.value = 'KELAS'; cellKelas.font = fontHeaderTabel; cellKelas.alignment = alignCenter;
+
+          let curCol = 3;
+          classesArray.forEach(cls => {
+            const cellCls = worksheet.getCell(6, curCol);
+            cellCls.value = cls; cellCls.font = fontHeaderTabel; cellCls.alignment = alignCenter;
+            const cellGr = worksheet.getCell(6, curCol + 1);
+            cellGr.value = 'GR'; cellGr.font = fontHeaderTabel; cellGr.alignment = alignCenter;
+            curCol += 2;
+          });
+
+          for (let r = 5; r <= 6; r++) {
+            for (let c = 1; c <= colCount; c++) {
+              const cell = worksheet.getCell(r, c);
+              cell.border = borderAll;
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+            }
+          }
+
+          worksheet.getColumn(1).width = 9;
+          worksheet.getColumn(2).width = 13;
+          for (let i = 0; i < classesArray.length; i++) {
+            worksheet.getColumn(3 + (i * 2)).width = 16;
+            worksheet.getColumn(4 + (i * 2)).width = 5;
+          }
+
+          let currentRow = 7;
+          const urutanHari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Ahad"];
+
+          urutanHari.forEach(hari => {
+            if (!timesPerDay[hari]) return;
+            const times = Array.from(timesPerDay[hari]).sort((a, b) => a.localeCompare(b));
+            const startRowHari = currentRow;
+
+            times.forEach((waktu, tIdx) => {
+              const row = worksheet.getRow(currentRow);
+              row.height = 35;
+              if (tIdx === 0) row.getCell(1).value = hari.toUpperCase();
+
+              const cellH = row.getCell(1);
+              cellH.font = { name: 'Times New Roman', size: 11, bold: true };
+              cellH.alignment = alignCenter; cellH.border = borderAll;
+
+              const cellW = row.getCell(2);
+              cellW.value = waktu; cellW.font = fontNormal; cellW.alignment = alignCenter; cellW.border = borderAll;
+
+              curCol = 3;
+              classesArray.forEach(cls => {
+                const cellMapel = row.getCell(curCol);
+                const cellGuru = row.getCell(curCol + 1);
+                cellMapel.border = borderAll; cellGuru.border = borderAll;
+
+                const dataCell = dataMap[hari][waktu][cls];
+                if (dataCell) {
+                  cellMapel.value = dataCell.mapel || '';
+                  cellMapel.font = fontNormal; cellMapel.alignment = alignLeft;
+                  const initGuru = getInisialGuru(dataCell.guru);
+                  cellGuru.value = initGuru;
+                  cellGuru.font = { name: 'Times New Roman', size: 10, bold: true };
+                  cellGuru.alignment = alignCenter;
+
+                  if (initGuru) {
+                    const tColor = getTeacherColor(initGuru);
+                    cellMapel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: tColor } };
+                    cellGuru.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: tColor } };
+                  }
+                }
+                curCol += 2;
+              });
+              currentRow++;
+            });
+            if (times.length > 1) worksheet.mergeCells(startRowHari, 1, currentRow - 1, 1);
+          });
+        };
+
+        const buildRekapSheet = () => {
+          const ws = workbook.addWorksheet('Rekap Jam Mengajar', {
+            pageSetup: {
+              paperSize: 14, orientation: 'portrait',
+              fitToPage: true, fitToWidth: 1, fitToHeight: 1,
+              margins: { top: 0.75, bottom: 0.75, left: 0.25, right: 0.25, header: 0.3, footer: 0.3 }
+            }
+          });
+
+          ws.mergeCells('A1:I1');
+          ws.getCell('A1').value = 'REKAPITULASI JUMLAH JAM MENGAJAR GURU PERBULAN';
+          ws.getCell('A1').font = { name: 'Times New Roman', size: 16, bold: true };
+          ws.getCell('A1').alignment = alignCenter;
+
+          ws.mergeCells('A2:I2');
+          ws.getCell('A2').value = 'SEMESTER GANJIL - TP. 2026/2027 (JULI S/D DESEMBER 2026)';
+          ws.getCell('A2').font = { name: 'Times New Roman', size: 12, bold: true };
+          ws.getCell('A2').alignment = alignCenter;
+
+          const headers = ['NO', 'NAMA GURU', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES', 'TOTAL'];
+          const rowHeader = ws.getRow(4);
+          rowHeader.values = headers;
+          rowHeader.font = fontHeaderTabel;
+          rowHeader.alignment = alignCenter;
+          rowHeader.height = 30;
+
+          for (let i = 1; i <= 9; i++) {
+            const c = rowHeader.getCell(i);
+            c.border = borderAll;
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+          }
+
+          ws.getColumn(1).width = 5;
+          ws.getColumn(2).width = 38;
+          for (let i = 3; i <= 9; i++) ws.getColumn(i).width = 12;
+
+          const jsDayMap = { "Senin": 1, "Selasa": 2, "Rabu": 3, "Kamis": 4, "Jumat": 5, "Sabtu": 6, "Ahad": 0 };
+          const rekapData = [];
+
+          Object.keys(teacherSlotsPerDay).forEach(guru => {
+            let j = 0, a = 0, s = 0, o = 0, n = 0, d = 0;
+            const jadwalGuru = teacherSlotsPerDay[guru];
+
+            Object.keys(jadwalGuru).forEach(hari => {
+              const dayIndex = jsDayMap[hari];
+              if (dayIndex !== undefined) {
+                const slots = jadwalGuru[hari].size;
+                j += slots * getDaysCount(2026, 6, dayIndex);
+                a += slots * getDaysCount(2026, 7, dayIndex);
+                s += slots * getDaysCount(2026, 8, dayIndex);
+                o += slots * getDaysCount(2026, 9, dayIndex);
+                n += slots * getDaysCount(2026, 10, dayIndex);
+                d += slots * getDaysCount(2026, 11, dayIndex);
+              }
+            });
+
+            rekapData.push({ guru, j, a, s, o, n, d, total: j + a + s + o + n + d });
+          });
+
+          rekapData.sort((a, b) => b.total - a.total);
+
+          let rowIdx = 5;
+          let no = 1;
+          const grandTotal = [0, 0, 0, 0, 0, 0, 0];
+
+          rekapData.forEach(data => {
+            const row = ws.getRow(rowIdx);
+            row.values = [no++, data.guru, data.j, data.a, data.s, data.o, data.n, data.d, data.total];
+
+            for (let i = 1; i <= 9; i++) {
+              const cell = row.getCell(i);
+              cell.border = borderAll;
+              cell.font = fontNormal;
+              cell.alignment = (i === 2) ? { vertical: 'middle', horizontal: 'left', wrapText: true } : alignCenter;
+            }
+
+            grandTotal[0] += data.j; grandTotal[1] += data.a; grandTotal[2] += data.s;
+            grandTotal[3] += data.o; grandTotal[4] += data.n; grandTotal[5] += data.d; grandTotal[6] += data.total;
+            rowIdx++;
+          });
+
+          const rowTotal = ws.getRow(rowIdx);
+          ws.mergeCells(`A${rowIdx}:B${rowIdx}`);
+          rowTotal.getCell(1).value = 'TOTAL KESELURUHAN';
+          rowTotal.getCell(1).alignment = alignCenter;
+          for (let i = 0; i < 7; i++) rowTotal.getCell(3 + i).value = grandTotal[i];
+
+          for (let i = 1; i <= 9; i++) {
+            const cell = rowTotal.getCell(i);
+            cell.font = { name: 'Times New Roman', size: 10, bold: true };
+            cell.border = borderAll;
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+            if (i > 2) cell.alignment = alignCenter;
+          }
+        };
+
+        const buildTeacherSheet = (namaLengkap, scheduleArray, color, inisial) => {
+          const safeName = `${inisial}`.substring(0, 31).replace(/[\/?*[\]:]/g, '');
+          const ws = workbook.addWorksheet(safeName, {
+            pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true }
+          });
+
+          ws.mergeCells('A1:D1');
+          const t1 = ws.getCell('A1');
+          t1.value = {
+            richText: [
+              { font: { name: 'Times New Roman', size: 12, bold: true }, text: 'JADWAL MENGAJAR' },
+              { font: { name: 'Times New Roman', size: 12, bold: false }, text: ` - ${namaLengkap.toUpperCase()}` }
+            ]
+          };
+          t1.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          ws.mergeCells('A2:D2');
+          const t2 = ws.getCell('A2');
+          t2.value = 'SEMESTER GANJIL - TP. 2026/2027 - PESANTREN IBNUL JAUZY - KEC. BINJAI';
+          t2.font = { name: 'Times New Roman', size: 12, bold: false };
+          t2.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          ws.getRow(3).height = 15;
+
+          const row4 = ws.getRow(4);
+          row4.values = ['HARI', 'WAKTU', 'KELAS', 'MATA PELAJARAN'];
+          row4.font = { name: 'Times New Roman', size: 11, bold: true };
+          row4.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          ['A', 'B', 'C', 'D'].forEach(col => {
+            const c = ws.getCell(`${col}4`);
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: color } };
+            const leftB = col === 'A' ? 'thick' : 'thin';
+            const rightB = col === 'D' ? 'thick' : 'thin';
+            c.border = { top: { style: 'thick' }, bottom: { style: 'thick' }, left: { style: leftB }, right: { style: rightB } };
+          });
+          ws.getRow(4).height = 35;
+
+          let rowIdx = 5;
+          const hariMap = { "Senin": 1, "Selasa": 2, "Rabu": 3, "Kamis": 4, "Jumat": 5, "Sabtu": 6, "Ahad": 7 };
+          scheduleArray.sort((a, b) => {
+            if (hariMap[a.hari] !== hariMap[b.hari]) return hariMap[a.hari] - hariMap[b.hari];
+            return a.waktu.localeCompare(b.waktu);
+          });
+
+          scheduleArray.forEach((item, index) => {
+            const isLast = index === scheduleArray.length - 1;
+            const nextItem = isLast ? null : scheduleArray[index + 1];
+            const sameDayNext = nextItem && nextItem.hari === item.hari;
+
+            const prevItem = index === 0 ? null : scheduleArray[index - 1];
+            const sameDayPrev = prevItem && prevItem.hari === item.hari;
+
+            const topStyle = sameDayPrev ? 'dotted' : 'thick';
+            const bottomStyle = sameDayNext ? 'dotted' : 'thick';
+
+            ws.getRow(rowIdx).values = [item.hari.toUpperCase(), item.waktu, item.kelas, item.mapel];
+
+            ['A', 'B', 'C', 'D'].forEach(col => {
+              const cell = ws.getCell(`${col}${rowIdx}`);
+              cell.font = { name: 'Times New Roman', size: 11 };
+              const leftB = col === 'A' ? 'thick' : 'thin';
+              const rightB = col === 'D' ? 'thick' : 'thin';
+              cell.border = {
+                top: { style: topStyle },
+                bottom: { style: bottomStyle },
+                left: { style: leftB },
+                right: { style: rightB }
+              };
+              cell.alignment = (col !== 'D') ? { horizontal: 'center', vertical: 'middle' } : { horizontal: 'left', vertical: 'middle' };
+            });
+            rowIdx++;
+          });
+
+          ws.getColumn(1).width = 15;
+          ws.getColumn(2).width = 20;
+          ws.getColumn(3).width = 15;
+          ws.getColumn(4).width = 40;
+        };
+
+        const portraitPageSetup = {
+          paperSize: 14, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1,
+          margins: { top: 0.75, bottom: 0.75, left: 0.25, right: 0.25, header: 0.3, footer: 0.3 }
+        };
+
+        buildRosterSheet('Semua Kelas', uniqueClasses);
+        buildRosterSheet('Roster Putra', kelasPutra, portraitPageSetup);
+        buildRosterSheet('Roster Putri', kelasPutri, portraitPageSetup);
+        buildRekapSheet();
+
+        Object.keys(teacherSchedules).sort().forEach(namaLengkap => {
+          const inisial = getInisialGuru(namaLengkap);
+          const warna = getTeacherColor(inisial);
+          buildTeacherSheet(namaLengkap, teacherSchedules[namaLengkap], warna, inisial);
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const yyyy = now.getFullYear();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        const fileName = `ROSTER MAPEL IZY-SEM.1_TP.2026_2027_${dd}${mm}${yyyy}_${hh}.${min}.xlsx`;
+
+        window.saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fileName);
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Berhasil Didownload',
+          text: `File ${fileName} sudah berhasil diunduh.`,
+          timer: 2500,
+          showConfirmButton: false
+        });
+      } catch (error) {
+        Swal.fire('Gagal', 'Terjadi kesalahan saat membuat Excel Roster: ' + error.message, 'error');
+      }
+    };
+
     window.mintaPasswordDownloadKbm = async function(kodeFitur) {
       const item = _DOWNLOAD_KBM_LINKS[kodeFitur];
       if (!item) return;
-      const passOk = await _verifikasiPasswordDownload(item.role, item.title, 'Buka Link');
-      if (passOk) {
+      const btnText = item.mode === 'export_roster_excel' ? 'Download Excel' : 'Buka Link';
+      const passOk = await _verifikasiPasswordDownload(item.role, item.title, btnText);
+      if (!passOk) return;
+      if (item.mode === 'export_roster_excel') {
+        await window.exportRosterKbmExcel();
+      } else if (item.url) {
         window.open(item.url, '_blank');
       }
     };
