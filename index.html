@@ -17858,13 +17858,12 @@ ${bodyHtml}
       if (!_cekExcelJsReady()) return;
       Swal.fire({ title: 'Menyiapkan Rekap Absensi KBM...', text: 'Mengambil biodata dan data absensi KBM...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
-        const [resBio, resAbs] = await Promise.all([
-          fetch("https://biodata-santri-default-rtdb.asia-southeast1.firebasedatabase.app/identitas_santri.json"),
+        const [snapBio, resAbs] = await Promise.all([
+          apiGet("biodata", "identitas_santri"),
           fetch("https://nilaikbm-61656-default-rtdb.asia-southeast1.firebasedatabase.app/absensi_kbm.json")
         ]);
-        if (!resBio.ok) throw new Error("Gagal mengambil biodata (HTTP " + resBio.status + ")");
         if (!resAbs.ok) throw new Error("Gagal mengambil absensi KBM (HTTP " + resAbs.status + ")");
-        const biodata = await resBio.json() || {};
+        const biodata = (snapBio && snapBio.val()) || {};
         const absData = await resAbs.json() || {};
 
         const dataKelasMap = {};
@@ -18182,9 +18181,8 @@ ${bodyHtml}
       if (!_cekExcelJsReady()) return;
       Swal.fire({ title: 'Menyiapkan Rekap Identitas Santri...', text: 'Mengambil data identitas santri...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
-        const res = await fetch("https://biodata-santri-default-rtdb.asia-southeast1.firebasedatabase.app/identitas_santri.json");
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
+        const snap = await apiGet("biodata", "identitas_santri");
+        const data = snap ? snap.val() : null;
         if (!data) {
           Swal.fire('Data Kosong', 'Tidak ada data identitas santri ditemukan.', 'info');
           return;
@@ -18279,9 +18277,8 @@ ${bodyHtml}
       if (!_cekExcelJsReady()) return;
       Swal.fire({ title: 'Menyiapkan Rekap Identitas Staf...', text: 'Mengambil data identitas staf...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
-        const res = await fetch("https://biodata-santri-default-rtdb.asia-southeast1.firebasedatabase.app/identitas_staf.json");
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
+        const snap = await apiGet("biodata", "identitas_staf");
+        const data = snap ? snap.val() : null;
         if (!data) {
           Swal.fire('Data Kosong', 'Tidak ada data identitas staf ditemukan.', 'info');
           return;
@@ -18370,13 +18367,12 @@ ${bodyHtml}
       if (!_cekExcelJsReady()) return;
       Swal.fire({ title: 'Menyiapkan Rekap Pelanggaran Adab...', text: 'Menyinkronkan biodata dan laporan adab...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
-        const [resBio, resAdab] = await Promise.all([
-          fetch("https://biodata-santri-default-rtdb.asia-southeast1.firebasedatabase.app/identitas_santri.json"),
+        const [snapBio, resAdab] = await Promise.all([
+          apiGet("biodata", "identitas_santri"),
           fetch("https://nilaiadabsantri-default-rtdb.asia-southeast1.firebasedatabase.app/laporan_adab.json")
         ]);
-        if (!resBio.ok) throw new Error("Gagal mengambil biodata (HTTP " + resBio.status + ")");
         if (!resAdab.ok) throw new Error("Gagal mengambil laporan adab (HTTP " + resAdab.status + ")");
-        const dataBio = await resBio.json() || {};
+        const dataBio = (snapBio && snapBio.val()) || {};
         const fbData = await resAdab.json();
         if (!fbData) {
           Swal.fire('Data Kosong', 'Tidak ada laporan pelanggaran adab ditemukan.', 'info');
