@@ -9,7 +9,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="IZY-PC" />
   <title>IZY-PC</title>
-  <link rel="preload" as="image" href="./splash-screen.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./home-screen.png">
   <link rel="icon" type="image/png" sizes="512x512" href="./home-screen.png">
   <link rel="apple-touch-icon" href="./home-screen.png">
@@ -18,18 +17,6 @@
   <link rel="apple-touch-icon" sizes="167x167" href="./home-screen.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./home-screen.png">
   <link rel="apple-touch-icon-precomposed" href="./home-screen.png">
-  <link rel="apple-touch-startup-image" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
-  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-screen.png">
   <link rel="manifest" href="./manifest.json" />
 
   <!-- Tailwind CSS, Font & Icons -->
@@ -1830,71 +1817,8 @@
   }
 </style>
 
-<style id="izySplashStyle">
-  #izySplashScreen {
-    position: fixed;
-    inset: 0;
-    z-index: 999999;
-    background: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 1;
-    visibility: visible;
-    transform: translate3d(0, 0, 0);
-    transition: opacity 0.45s ease, visibility 0.45s ease;
-  }
-  #izySplashScreen.izy-splash-hide {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  #izySplashScreen img {
-    width: 160px;
-    height: 160px;
-    max-width: 45vw;
-    max-height: 45vw;
-    object-fit: contain;
-    display: block;
-    background: #ffffff;
-  }
-</style>
 </head>
 <body>
-<div id="izySplashScreen" aria-hidden="true">
-  <img src="./splash-screen.png" alt="IZY-PC Splash Screen" loading="eager" fetchpriority="high">
-</div>
-<script>
-  (function () {
-    var splash = document.getElementById('izySplashScreen');
-    if (!splash) return;
-    var hidden = false;
-    var start = Date.now();
-    var minShowMs = 1100;
-    function hideSplash() {
-      if (hidden) return;
-      hidden = true;
-      splash.classList.add('izy-splash-hide');
-      setTimeout(function () {
-        if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-      }, 500);
-    }
-    function scheduleHide() {
-      var elapsed = Date.now() - start;
-      var wait = Math.max(0, minShowMs - elapsed);
-      setTimeout(hideSplash, wait);
-    }
-    if (document.readyState === 'complete') {
-      scheduleHide();
-    } else {
-      window.addEventListener('load', scheduleHide, { once: true });
-    }
-    window.addEventListener('pageshow', function (e) {
-      if (e && e.persisted) hideSplash();
-    });
-    setTimeout(hideSplash, 2800);
-  })();
-</script>
 
 
   <!-- ========================================== -->
