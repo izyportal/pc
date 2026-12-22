@@ -4,7 +4,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#115e59",
   "theme_color": "#115e59",
   "orientation": "any",
   "icons": [
@@ -15,7 +15,7 @@
       "purpose": "any"
     },
     {
-      "src": "./splash-screen.png",
+      "src": "./home-screen.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
