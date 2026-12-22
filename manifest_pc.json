@@ -9,13 +9,13 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "./home-screen.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "./splash-screen.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
