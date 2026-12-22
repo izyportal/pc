@@ -7,16 +7,16 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="IZY PORTAL" />
-  <title>IZY PORTAL</title>
+  <meta name="apple-mobile-web-app-title" content="IZY-PC" />
+  <title>IZY-PC</title>
   <link rel="icon" type="image/png" href="https://i.postimg.cc/3NyRWS31/Logo-hijau-png.png" />
   <link rel="apple-touch-icon" href="https://i.postimg.cc/3NyRWS31/Logo-hijau-png.png" />
   <script>
     (function () {
       try {
         var manifest = {
-          name: "IZY PORTAL",
-          short_name: "IZY PORTAL",
+          name: "IZY-PC",
+          short_name: "IZY-PC",
           start_url: window.location.href,
           display: "standalone",
           background_color: "#115e59",
@@ -543,7 +543,7 @@
       if (window.ExcelJS && window.saveAs) {
         try {
           const wb = new ExcelJS.Workbook();
-          wb.creator = 'IZY PORTAL';
+          wb.creator = 'IZY-PC';
           wb.created = now;
           const ws = wb.addWorksheet('Hasil Ujian', {
             pageSetup: {
@@ -1280,7 +1280,7 @@
       border-color: #14b8a6;
     }
 
-    /* === GERBANG LOGIN IZY PORTAL (HIJAU + POLA & BINGKAI ISLAMI/BATIK) === */
+    /* === GERBANG LOGIN IZY-PC (HIJAU + POLA & BINGKAI ISLAMI/BATIK) === */
     #izyLoginGate.hidden, #izyOnlineChatBox.hidden {
       display: none !important;
     }
@@ -1837,7 +1837,7 @@
 <body>
 
   <!-- ========================================== -->
-  <!-- GERBANG LOGIN IZY PORTAL (WAJIB LOGIN)     -->
+  <!-- GERBANG LOGIN IZY-PC (WAJIB LOGIN)     -->
   <!-- ========================================== -->
   <div id="izyLoginGate" class="fixed inset-0 z-[500] izy-login-bg flex items-center justify-center p-4 overflow-y-auto">
     <!-- Bingkai Islami / Batik Emas -->
@@ -8659,7 +8659,7 @@
       }
     }
 
-    // Inisialisasi & sinkronisasi tombol Back/Forward browser untuk navigasi menu IZY Portal
+    // Inisialisasi & sinkronisasi tombol Back/Forward browser untuk navigasi menu IZY-PC
     (function initIzyHistoryNavigation() {
       const getMenuFromHash = () => {
         const h = (window.location.hash || '').replace(/^#/, '').trim();
@@ -10634,7 +10634,7 @@
           </div>
 
           <div style="padding:10px 16px; background:#f0fdfa; border-top:1px solid #99f6e4; display:flex; justify-content:space-between; font-size:10px; color:#0f766e; font-weight:700;">
-            <span>IZY PORTAL &bull; Pondok Pesantren Ibnul Jauzy</span>
+            <span>IZY-PC &bull; Pondok Pesantren Ibnul Jauzy</span>
             <span>Dicetak: ${escapeHtml(tglStr)} &bull; Total: ${rows.length} Mapel</span>
           </div>
         </div>
@@ -10807,7 +10807,7 @@ ${bodyHtml}
       ${rowsXml}
     </tbody>
   </table>
-  <p style="font-size:9pt; color:#0f766e; margin-top:10px;">Dicetak dari IZY PORTAL pada ${escapeHtml(tglStr)} | Total: ${rows.length} Mapel</p>
+  <p style="font-size:9pt; color:#0f766e; margin-top:10px;">Dicetak dari IZY-PC pada ${escapeHtml(tglStr)} | Total: ${rows.length} Mapel</p>
 </div>
 </body>
 </html>`;
@@ -27122,7 +27122,7 @@ let inboxSesiAktifNamaID = "";
 
 <script>
 /* ============================================================
-   SISTEM LOGIN IZY PORTAL (GURU & SANTRI) + ONLINE PRESENCE & CHAT FIREBASE REALTIME DB
+   SISTEM LOGIN IZY-PC (GURU & SANTRI) + ONLINE PRESENCE & CHAT FIREBASE REALTIME DB
    ============================================================ */
 (function() {
   // Konfigurasi Firebase Realtime Database: Chat Guru dan Santri (chat-izy)
@@ -27880,7 +27880,7 @@ let inboxSesiAktifNamaID = "";
 
   window.izyLogoutPortal = function() {
     Swal.fire({
-      title: 'Keluar dari IZY Portal?',
+      title: 'Keluar dari IZY-PC?',
       text: 'Anda perlu memilih nama dan memasukkan password lagi untuk masuk.',
       icon: 'question',
       showCancelButton: true,
