@@ -314,6 +314,7 @@
       window.firebase.database = patchedDb;
     }
   };
+  window.__izyWrapFirebaseCompat();
   document.addEventListener("DOMContentLoaded", () => { window.__izyWrapFirebaseCompat(); });
   // Run immediately right after firebase-database-compat.js loads too
   const _t = setInterval(() => {
@@ -25938,23 +25939,480 @@ let inboxSesiAktifNamaID = "";
       container.innerHTML = htmlRes;
     };
 
-    window.exportRekapAmalExcel = function() {
-      if (typeof XLSX === 'undefined' || !rayLastBarStats.length) {
-        Swal.fire('Info', 'Data belum siap untuk diekspor.', 'info');
+    window.exportRekapAmalExcel = async function() {
+      if ((!rayAllSantriNames || !rayAllSantriNames.length) && (!rayLastBarStats || !rayLastBarStats.length)) {
+        if (window.Swal) Swal.fire('Info', 'Data belum siap untuk diekspor.', 'info');
         return;
       }
-      const rows = rayLastBarStats.map((s, i) => ({
-        'No': i + 1,
-        'Amal Yaumi': s.label,
-        'Kategori': s.cat,
-        'Dilaksanakan (Laporan)': s.done,
-        'Total Laporan': s.total,
-        'Persentase (%)': s.pct
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Rekap Amal Yaumi');
-      XLSX.writeFile(wb, 'Rekap_Amal_Yaumi_IZY.xlsx');
+
+      const now = new Date();
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const stampFile = `${pad2(now.getDate())}${pad2(now.getMonth() + 1)}${now.getFullYear()}_${pad2(now.getHours())}.${pad2(now.getMinutes())}`;
+      const stampDisplay = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()} ${pad2(now.getHours())}.${pad2(now.getMinutes())}`;
+      const fileName = `REKAP AMAL YAUMI SANTRI-SEM.1_TP.2026_2027_${stampFile}.xlsx`;
+
+      const cfg = rayGetPeriodeConfig();
+      const isCheckedVal = (v) => v === 1 || v === true || v === '1' || String(v).toLowerCase() === 'true';
+      const fmtTgl = (iso) => {
+        const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '-');
+      };
+      const fmtWaktu = (raw) => {
+        if (raw === undefined || raw === null || raw === '') return '';
+        if (typeof raw === 'number' && !isNaN(raw)) {
+          const dt = new Date(raw);
+          if (!isNaN(dt.getTime())) return `${pad2(dt.getHours())}.${pad2(dt.getMinutes())}`;
+        }
+        const s = String(raw).trim();
+        const hm = s.match(/(\d{1,2})[:.](\d{2})/);
+        if (hm) return `${pad2(hm[1])}.${hm[2]}`;
+        const dt = new Date(s);
+        if (!isNaN(dt.getTime())) return `${pad2(dt.getHours())}.${pad2(dt.getMinutes())}`;
+        return s;
+      };
+      const sanitizeSheetName = (label, usedSet) => {
+        let base = String(label || 'Amalan')
+          .replace(/[\\\/?*\[\]:]/g, '')
+          .replace(/['']/g, '')
+          .replace(/Sendirian/g, 'Sendiri')
+          .replace(/Berjama'ah/g, 'Berjamaah')
+          .replace(/Berjamaah/g, 'Berjamaah')
+          .replace(/Orang Tua/g, 'Ortu')
+          .replace(/Al-Qur'an|Al-Quran/g, 'Quran')
+          .trim();
+        if (base.length > 31) base = base.slice(0, 31).trim();
+        let name = base || 'Amalan';
+        let idx = 2;
+        while (usedSet.has(name.toLowerCase())) {
+          const suf = ` ${idx++}`;
+          name = base.slice(0, 31 - suf.length).trim() + suf;
+        }
+        usedSet.add(name.toLowerCase());
+        return name;
+      };
+
+      // Bangun daftar seluruh santri (termasuk yang belum pernah menceklis)
+      const normSet = new Set();
+      const allSantri = [];
+      (rayAllSantriNames || []).forEach(n => {
+        const clean = String(n || '').trim();
+        const norm = rayNormalizeName(clean);
+        if (norm && !normSet.has(norm)) {
+          normSet.add(norm);
+          allSantri.push(clean);
+        }
+      });
+      allSantri.sort((a, b) => a.localeCompare(b, 'id-ID'));
+
+      // Kumpulkan seluruh tanggal unik dalam periode
+      const globalDateSet = new Set();
+      let totalLaporanGlobal = 0;
+      let santriSudahMengisi = 0;
+      const globalDoneCounts = {};
+      rayAmalanMeta.forEach(m => { globalDoneCounts[m.key] = 0; });
+
+      const santriSummaries = allSantri.map(nama => {
+        const rec = rayFindAmalanRecord(nama);
+        const counts = {};
+        const datesByKey = {};
+        const timesByKey = {};
+        rayAmalanMeta.forEach(m => {
+          counts[m.key] = 0;
+          datesByKey[m.key] = [];
+          timesByKey[m.key] = [];
+        });
+        let hariMengisi = 0;
+        let totalAmalan = 0;
+
+        if (rec && typeof rec === 'object') {
+          const sortedDates = Object.keys(rec)
+            .filter(tgl => /^\d{4}-\d{2}-\d{2}/.test(tgl) && rayDateInPeriode(tgl, cfg))
+            .sort();
+          sortedDates.forEach(tgl => {
+            const dayObj = rec[tgl];
+            if (!dayObj || typeof dayObj !== 'object') return;
+            hariMengisi++;
+            totalLaporanGlobal++;
+            globalDateSet.add(tgl);
+
+            const dayTime =
+              dayObj.waktu_ceklis || dayObj.waktuCeklis || dayObj.jam_ceklis ||
+              dayObj.waktu || dayObj.timestamp || dayObj.updatedAt || dayObj.createdAt || '';
+            const dayTimeMap = (dayObj.waktu_ceklis_map && typeof dayObj.waktu_ceklis_map === 'object')
+              ? dayObj.waktu_ceklis_map
+              : ((dayObj.waktu_map && typeof dayObj.waktu_map === 'object') ? dayObj.waktu_map : null);
+
+            rayAmalanMeta.forEach(m => {
+              if (isCheckedVal(dayObj[m.key])) {
+                counts[m.key]++;
+                globalDoneCounts[m.key]++;
+                totalAmalan++;
+                datesByKey[m.key].push(fmtTgl(tgl));
+                const rawItemTime = (dayTimeMap && dayTimeMap[m.key]) ? dayTimeMap[m.key] : dayTime;
+                const ft = fmtWaktu(rawItemTime);
+                if (ft) timesByKey[m.key].push(ft);
+              }
+            });
+          });
+        }
+
+        if (hariMengisi > 0) santriSudahMengisi++;
+        return { nama, hariMengisi, totalAmalan, counts, datesByKey, timesByKey };
+      });
+
+      const basisHariGlobal = cfg.totalHari > 0 ? cfg.totalHari : Math.max(1, globalDateSet.size);
+      const totalSantri = allSantri.length;
+      const santriBelumMengisi = Math.max(0, totalSantri - santriSudahMengisi);
+
+      if (window.Swal) {
+        Swal.fire({
+          title: 'Menyusun File Excel...',
+          text: `Membuat ${rayAmalanMeta.length + 2} sheet untuk ${totalSantri} santri (Ukuran A4, 2 halaman).`,
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading()
+        });
+      }
+
+      try {
+        if (typeof ExcelJS === 'undefined') {
+          throw new Error('Library ExcelJS tidak tersedia.');
+        }
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'IZY Portal - Ponpes Ibnul Jauzy';
+        wb.created = now;
+
+        const usedSheetNames = new Set();
+        usedSheetNames.add('rekap utama');
+        usedSheetNames.add('rekapitulasi global');
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        const tealDark = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF008080' } };
+        const tealMid = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF20B2AA' } };
+        const zebraFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2F1' } };
+        const zeroFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF1F2' } };
+        const whiteFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+        const kpiFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0FDFA' } };
+        const totalFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFCCFBF1' } };
+
+        const applyA4Page = (ws, orientation, fitH, printTitleRows, leftMargin = 0.55) => {
+          ws.pageSetup = {
+            paperSize: 9, // A4
+            orientation,
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: fitH,
+            horizontalCentered: true,
+            margins: { left: leftMargin, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
+          };
+          if (printTitleRows) ws.pageSetup.printTitlesRow = printTitleRows;
+          ws.headerFooter.oddFooter = '&LIZY Portal - Ponpes Ibnul Jauzy&CHalaman &P dari &N&R' + stampDisplay;
+        };
+
+        // ============================================================
+        // SHEET 1: REKAP UTAMA (KESELURUHAN)
+        // ============================================================
+        const wsUtama = wb.addWorksheet('Rekap Utama', {
+          views: [{ state: 'frozen', xSplit: 2, ySplit: 3 }]
+        });
+        const totalColsUtama = 5 + rayAmalanMeta.length;
+        wsUtama.mergeCells(1, 1, 1, totalColsUtama);
+        const uTitle = wsUtama.getCell(1, 1);
+        uTitle.value = 'PERINGKAT REKAP AMAL YAUMI SANTRI (KESELURUHAN)';
+        uTitle.font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+        uTitle.fill = tealDark;
+        uTitle.alignment = { horizontal: 'center', vertical: 'middle' };
+        wsUtama.getRow(1).height = 28;
+
+        wsUtama.mergeCells(2, 1, 2, totalColsUtama);
+        const uSub = wsUtama.getCell(2, 1);
+        uSub.value = `Diurutkan berdasarkan Keaktifan Tertinggi | SEM. 1 TP. 2026/2027 | ${cfg.label} | Dicetak: ${stampDisplay}`;
+        uSub.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF334155' } };
+        uSub.alignment = { horizontal: 'center', vertical: 'middle' };
+        wsUtama.getRow(2).height = 18;
+
+        const uHeaders = ['RANK', 'NAMA SANTRI', 'JUMLAH HARI', 'HARI MENGISI (%)', 'TIDAK MENGISI (%)', ...rayAmalanMeta.map(m => m.label)];
+        const uHeadRow = wsUtama.getRow(3);
+        uHeadRow.height = 34;
+        uHeaders.forEach((h, idx) => {
+          const cell = uHeadRow.getCell(idx + 1);
+          cell.value = h;
+          cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = tealDark;
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        const sortedUtama = [...santriSummaries].sort((a, b) => {
+          if (b.hariMengisi !== a.hariMengisi) return b.hariMengisi - a.hariMengisi;
+          if (b.totalAmalan !== a.totalAmalan) return b.totalAmalan - a.totalAmalan;
+          return a.nama.localeCompare(b.nama, 'id-ID');
+        });
+
+        sortedUtama.forEach((s, idx) => {
+          const r = wsUtama.getRow(4 + idx);
+          r.height = 16;
+          const pctMengisi = basisHariGlobal > 0 ? Math.min(1, s.hariMengisi / basisHariGlobal) : 0;
+          const pctTidak = Math.max(0, 1 - pctMengisi);
+          const rowVals = [idx + 1, s.nama, s.hariMengisi, pctMengisi, pctTidak, ...rayAmalanMeta.map(m => s.counts[m.key])];
+          const isZero = s.hariMengisi === 0;
+          const rowFill = isZero ? zeroFill : (idx % 2 === 1 ? zebraFill : whiteFill);
+
+          rowVals.forEach((v, cIdx) => {
+            const cell = r.getCell(cIdx + 1);
+            cell.value = v;
+            cell.font = {
+              name: 'Calibri',
+              size: 9.5,
+              bold: cIdx === 1 && isZero,
+              color: { argb: isZero ? 'FFBE123C' : 'FF0F172A' }
+            };
+            cell.fill = rowFill;
+            cell.border = thinBorder;
+            cell.alignment = { horizontal: cIdx === 1 ? 'left' : 'center', vertical: 'middle' };
+            if (cIdx === 3 || cIdx === 4) cell.numFmt = '0%';
+          });
+        });
+
+        wsUtama.getColumn(1).width = 6;
+        wsUtama.getColumn(2).width = 28;
+        wsUtama.getColumn(3).width = 10;
+        wsUtama.getColumn(4).width = 12;
+        wsUtama.getColumn(5).width = 12;
+        for (let c = 6; c <= totalColsUtama; c++) wsUtama.getColumn(c).width = 11.5;
+        applyA4Page(wsUtama, 'landscape', 2, '1:3', 0.45);
+
+        // ============================================================
+        // SHEET 2..28: DETAIL PER KATEGORI AMALAN (SEMUA 140 SANTRI)
+        // Format: NO | NAMA SANTRI | TANGGAL MULAI CEKLIS | PERSENTASE KEDISIPLINAN | TOTAL MENGERJAKAN | PENILAIAN
+        // ============================================================
+        const disiplinFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
+        const cukupFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF9C3' } };
+        const kurangFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF1F2' } };
+
+        rayAmalanMeta.forEach(m => {
+          const sName = sanitizeSheetName(m.label, usedSheetNames);
+          const ws = wb.addWorksheet(sName, {
+            views: [{ state: 'frozen', ySplit: 2 }]
+          });
+
+          ws.mergeCells(1, 1, 1, 6);
+          const tCell = ws.getCell(1, 1);
+          tCell.value = `PERINGKAT AMALAN: ${m.label.toUpperCase()} (MAX ${basisHariGlobal} HARI)`;
+          tCell.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+          tCell.fill = tealDark;
+          tCell.alignment = { horizontal: 'center', vertical: 'middle' };
+          ws.getRow(1).height = 25;
+
+          const headers = ['NO', 'NAMA SANTRI', 'TANGGAL MULAI CEKLIS', 'PERSENTASE KEDISIPLINAN', 'TOTAL MENGERJAKAN', 'PENILAIAN'];
+          const hRow = ws.getRow(2);
+          hRow.height = 28;
+          headers.forEach((h, idx) => {
+            const cell = hRow.getCell(idx + 1);
+            cell.value = h;
+            cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = tealMid;
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+          });
+
+          const sortedSantri = [...santriSummaries].sort((a, b) => {
+            const diff = b.counts[m.key] - a.counts[m.key];
+            if (diff !== 0) return diff;
+            if (b.hariMengisi !== a.hariMengisi) return b.hariMengisi - a.hariMengisi;
+            return a.nama.localeCompare(b.nama, 'id-ID');
+          });
+
+          sortedSantri.forEach((s, idx) => {
+            const done = s.counts[m.key];
+            const tglMulai = s.datesByKey[m.key].length ? s.datesByKey[m.key][0] : '-';
+            const pctRatio = basisHariGlobal > 0 ? Math.min(1, done / basisHariGlobal) : 0;
+            const pctInt = Math.round(pctRatio * 100);
+            let penilaian = 'Kurang';
+            let pFill = kurangFill;
+            let pColor = 'FFBE123C';
+            if (pctInt >= 75) {
+              penilaian = 'Disiplin';
+              pFill = disiplinFill;
+              pColor = 'FF166534';
+            } else if (pctInt >= 40) {
+              penilaian = 'Cukup';
+              pFill = cukupFill;
+              pColor = 'FF854D0E';
+            }
+            const isZero = done === 0;
+            const row = ws.getRow(3 + idx);
+            row.height = 16;
+
+            const vals = [idx + 1, s.nama, tglMulai, pctRatio, done, penilaian];
+            vals.forEach((v, cIdx) => {
+              const cell = row.getCell(cIdx + 1);
+              cell.value = v;
+              cell.border = thinBorder;
+              cell.alignment = { horizontal: cIdx === 1 ? 'left' : 'center', vertical: 'middle' };
+
+              if (cIdx === 5) {
+                cell.fill = pFill;
+                cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: pColor } };
+              } else {
+                cell.fill = isZero ? zeroFill : (idx % 2 === 0 ? zebraFill : whiteFill);
+                cell.font = { name: 'Calibri', size: 9.5, color: { argb: isZero ? 'FFBE123C' : 'FF0F172A' } };
+              }
+
+              if (cIdx === 3) cell.numFmt = '0%';
+              if (cIdx === 4) cell.numFmt = '0" hari"';
+            });
+          });
+
+          ws.getColumn(1).width = 6;
+          ws.getColumn(2).width = 31;
+          ws.getColumn(3).width = 20;
+          ws.getColumn(4).width = 18;
+          ws.getColumn(5).width = 17;
+          ws.getColumn(6).width = 14;
+          applyA4Page(ws, 'portrait', 2, '1:2', 0.55);
+        });
+
+        // ============================================================
+        // SHEET TERAKHIR: REKAPITULASI GLOBAL
+        // ============================================================
+        const wsGlobal = wb.addWorksheet('Rekapitulasi Global', {
+          views: [{ state: 'frozen', ySplit: 9 }]
+        });
+        wsGlobal.mergeCells(1, 1, 1, 6);
+        const gTitle = wsGlobal.getCell(1, 1);
+        gTitle.value = 'REKAPITULASI GLOBAL AMAL YAUMI SANTRI';
+        gTitle.font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+        gTitle.fill = tealDark;
+        gTitle.alignment = { horizontal: 'center', vertical: 'middle' };
+        wsGlobal.getRow(1).height = 28;
+
+        wsGlobal.mergeCells(2, 1, 2, 6);
+        const gSub = wsGlobal.getCell(2, 1);
+        gSub.value = `SEM. 1 TP. 2026/2027 | ${cfg.label} | Dicetak: ${stampDisplay}`;
+        gSub.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF334155' } };
+        gSub.alignment = { horizontal: 'center', vertical: 'middle' };
+        wsGlobal.getRow(2).height = 18;
+
+        const pctSudah = totalSantri > 0 ? Math.round((santriSudahMengisi / totalSantri) * 100) : 0;
+        const pctBelum = totalSantri > 0 ? Math.round((santriBelumMengisi / totalSantri) * 100) : 0;
+        const avgPctAll = rayAmalanMeta.length > 0 && totalLaporanGlobal > 0
+          ? Math.round((rayAmalanMeta.reduce((acc, m) => acc + ((globalDoneCounts[m.key] / totalLaporanGlobal) * 100), 0) / rayAmalanMeta.length) * 10) / 10
+          : 0;
+
+        const kpiRows = [
+          ['Total Santri Terdaftar', totalSantri, 'orang', 'Total Laporan Harian Masuk', totalLaporanGlobal, 'laporan'],
+          ['Santri Sudah Mengisi', santriSudahMengisi, `${pctSudah}%`, 'Rata-rata Pelaksanaan Amalan', avgPctAll, '%'],
+          ['Santri Belum Mengisi', santriBelumMengisi, `${pctBelum}%`, 'Basis Hari Maksimal (Periode)', basisHariGlobal, 'hari']
+        ];
+        kpiRows.forEach((kr, i) => {
+          const row = wsGlobal.getRow(4 + i);
+          row.height = 20;
+          [0, 3].forEach(offset => {
+            const cLabel = row.getCell(1 + offset);
+            const cVal = row.getCell(2 + offset);
+            const cUnit = row.getCell(3 + offset);
+            cLabel.value = kr[offset];
+            cVal.value = kr[offset + 1];
+            cUnit.value = kr[offset + 2];
+            cLabel.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+            cVal.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F766E' } };
+            cUnit.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
+            [cLabel, cVal, cUnit].forEach(c => { c.fill = kpiFill; c.border = thinBorder; });
+            cLabel.alignment = { horizontal: 'left', vertical: 'middle' };
+            cVal.alignment = { horizontal: 'center', vertical: 'middle' };
+            cUnit.alignment = { horizontal: 'center', vertical: 'middle' };
+          });
+        });
+
+        wsGlobal.mergeCells(8, 1, 8, 6);
+        const tblTitle = wsGlobal.getCell(8, 1);
+        tblTitle.value = 'REKAPITULASI CAPAIAN PER ITEM AMAL YAUMI';
+        tblTitle.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+        tblTitle.fill = tealMid;
+        tblTitle.alignment = { horizontal: 'center', vertical: 'middle' };
+        wsGlobal.getRow(8).height = 22;
+
+        const gHeaders = ['NO', 'AMAL YAUMI', 'KATEGORI', 'DILAKSANAKAN (LAPORAN)', 'TOTAL LAPORAN', 'PERSENTASE (%)'];
+        const gHeadRow = wsGlobal.getRow(9);
+        gHeadRow.height = 24;
+        gHeaders.forEach((h, idx) => {
+          const cell = gHeadRow.getCell(idx + 1);
+          cell.value = h;
+          cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = tealDark;
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        let sumDone = 0;
+        rayAmalanMeta.forEach((m, idx) => {
+          const done = globalDoneCounts[m.key] || 0;
+          sumDone += done;
+          const pct = totalLaporanGlobal > 0 ? Math.round((done / totalLaporanGlobal) * 100) : 0;
+          const row = wsGlobal.getRow(10 + idx);
+          row.height = 18;
+          const vals = [idx + 1, m.label, m.cat, done, totalLaporanGlobal, pct];
+          vals.forEach((v, cIdx) => {
+            const cell = row.getCell(cIdx + 1);
+            cell.value = v;
+            cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+            cell.fill = idx % 2 === 1 ? zebraFill : whiteFill;
+            cell.border = thinBorder;
+            cell.alignment = { horizontal: cIdx === 1 ? 'left' : 'center', vertical: 'middle' };
+            if (cIdx === 5) cell.numFmt = '0"%"';
+          });
+        });
+
+        const avgRow = wsGlobal.getRow(10 + rayAmalanMeta.length);
+        avgRow.height = 21;
+        wsGlobal.mergeCells(10 + rayAmalanMeta.length, 1, 10 + rayAmalanMeta.length, 3);
+        const avgLabel = avgRow.getCell(1);
+        avgLabel.value = 'RATA-RATA KESELURUHAN';
+        avgRow.getCell(4).value = Math.round(sumDone / Math.max(1, rayAmalanMeta.length));
+        avgRow.getCell(5).value = totalLaporanGlobal;
+        avgRow.getCell(6).value = avgPctAll;
+        for (let c = 1; c <= 6; c++) {
+          const cell = avgRow.getCell(c);
+          cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+          cell.fill = totalFill;
+          cell.border = thinBorder;
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        }
+        avgRow.getCell(6).numFmt = '0.0"%"';
+
+        wsGlobal.getColumn(1).width = 24;
+        wsGlobal.getColumn(2).width = 26;
+        wsGlobal.getColumn(3).width = 13;
+        wsGlobal.getColumn(4).width = 24;
+        wsGlobal.getColumn(5).width = 16;
+        wsGlobal.getColumn(6).width = 16;
+        applyA4Page(wsGlobal, 'portrait', 1, '1:9', 0.45);
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        if (typeof saveAs === 'function') {
+          saveAs(blob, fileName);
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        if (window.Swal) Swal.close();
+      } catch (err) {
+        console.error('Export Amal Yaumi ExcelJS error:', err);
+        if (window.Swal) Swal.fire('Gagal Export', err.message || 'Terjadi kesalahan saat membuat file Excel.', 'error');
+      }
     };
 
     window.muatRekapAmalYaumi = async function(forceReload = false) {
@@ -26143,7 +26601,7 @@ let inboxSesiAktifNamaID = "";
       var w = ev ? warna(ev.color) : null;
       var isToday = (k === tk);
       var isSel = (_selectedKey === k);
-      var cls = 'relative aspect-square w-full flex flex-col items-center justify-center rounded-xl cursor-pointer transition select-none ';
+      var cls = 'relative aspect-square w-full flex flex-col items-center justify-center rounded-none cursor-pointer transition select-none ';
       var styleAttr = '';
       if(isToday){
         cls += 'shadow-sm hover:brightness-105 ';
