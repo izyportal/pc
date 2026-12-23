@@ -2194,7 +2194,7 @@
             </span>
           </div>
         </button>
-        <p class="text-[9px] text-emerald-400 font-bold tracking-widest">UPDATE TERAKHIR : 20.12.2026</p>
+        <p class="text-[9px] text-emerald-400 font-bold tracking-widest">UPDATE TERAKHIR : 23.12.2026</p>
       </div>
     </aside>
 
@@ -7516,16 +7516,16 @@
               </p>
             </div>
 
-            <!-- GRAFIK SALDO PER POS (FULL REMAINING HEIGHT) -->
+            <!-- TABEL KOTAK SALDO PER POS (5 KOLOM PER BARIS) -->
             <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-200 flex-1 min-h-0 flex flex-col">
-              <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
+              <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
                 <div>
-                  <h3 class="text-xs font-black text-slate-800 uppercase tracking-wide">Grafik Saldo per Pos</h3>
-                  <p class="text-[10px] text-slate-400 font-medium">Arahkan kursor pada batang grafik untuk melihat nominal detail per kategori</p>
+                  <h3 class="text-xs font-black text-slate-800 uppercase tracking-wide">Rincian Saldo per Pos</h3>
+                  <p class="text-[10px] text-slate-400 font-medium">Daftar kotak saldo tiap kategori dari kiri ke kanan (5 kolom per baris)</p>
                 </div>
               </div>
-              <div class="relative flex-1 min-h-0 w-full">
-                <canvas id="saldoBarChart"></canvas>
+              <div class="flex-1 min-h-0 overflow-y-auto pr-1">
+                <div id="saldoTabelGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 content-start"></div>
               </div>
             </div>
           </section>
@@ -7654,6 +7654,7 @@
                     <option value="TP.2024/2025">TP. 2024/2025</option>
                     <option value="TP.2025/2026">TP. 2025/2026</option>
                     <option value="TP.2026/2027">TP. 2026/2027</option>
+                    <option value="TP.2027/2028">TP. 2027/2028</option>
                   </select>
                 </div>
               </div>
@@ -7898,6 +7899,12 @@
                     <option value="Okt 2026">Okt 2026</option>
                     <option value="Nov 2026">Nov 2026</option>
                     <option value="Des 2026">Des 2026</option>
+                    <option value="Jan 2027">Jan 2027</option>
+                    <option value="Feb 2027">Feb 2027</option>
+                    <option value="Mar 2027">Mar 2027</option>
+                    <option value="Apr 2027">Apr 2027</option>
+                    <option value="Mei 2027">Mei 2027</option>
+                    <option value="Jun 2027">Jun 2027</option>
                   </select>
                 </div>
               </div>
@@ -28743,74 +28750,69 @@ let inboxSesiAktifNamaID = "";
   }
 
   function renderChartsSaldo(selectedItems) {
-    if (typeof Chart === "undefined") return;
-    const barCanvas = document.getElementById("saldoBarChart");
-    if (!barCanvas) return;
+    const grid = document.getElementById("saldoTabelGrid");
+    if (!grid) return;
 
-    if (barChartInst) { barChartInst.destroy(); barChartInst = null; }
+    if (!selectedItems || selectedItems.length === 0) {
+      grid.innerHTML = `
+        <div class="col-span-full py-10 text-center text-slate-400 font-semibold text-xs border border-dashed border-slate-200 rounded-xl bg-slate-50/60">
+          <i class="fa-regular fa-square-check text-lg mb-1.5 block text-slate-300"></i>
+          Belum ada pos keuangan yang dipilih. Silakan centang filter di atas.
+        </div>`;
+      return;
+    }
 
-    const labels = selectedItems.map(x => labelTabel(x.jenis));
-    const saldos = selectedItems.map(x => x.saldo);
+    grid.innerHTML = selectedItems.map((item, idx) => {
+      const no = idx + 1;
+      const nama = labelTabel(item.jenis);
+      const val = Number(item.saldo) || 0;
+      const isMinus = val < 0;
+      const isZero = val === 0;
 
-    const ctx = barCanvas.getContext("2d");
-    const datasets = [{
-      label: "Saldo Bersih",
-      data: saldos,
-      backgroundColor: saldos.map(v => v < 0 ? "rgba(244, 63, 94, 0.85)" : "rgba(13, 148, 136, 0.85)"),
-      hoverBackgroundColor: saldos.map(v => v < 0 ? "#e11d48" : "#0f766e"),
-      borderColor: saldos.map(v => v < 0 ? "#e11d48" : "#0f766e"),
-      borderWidth: 1,
-      borderRadius: 8,
-      maxBarThickness: 48
-    }];
+      const cardCls = isMinus
+        ? "bg-rose-50/80 border-rose-300 hover:border-rose-400"
+        : isZero
+          ? "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+          : "bg-white border-teal-200/80 hover:border-teal-400";
 
-    const pluginsList = (typeof ChartDataLabels !== "undefined") ? [ChartDataLabels] : [];
+      const barCls = isMinus
+        ? "bg-rose-500"
+        : isZero
+          ? "bg-slate-300"
+          : "bg-teal-600";
 
-    barChartInst = new Chart(ctx, {
-      type: "bar",
-      data: { labels, datasets },
-      plugins: pluginsList,
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        layout: { padding: { top: 24, right: 8, left: 4, bottom: 0 } },
-        plugins: {
-          datalabels: {
-            display: true,
-            anchor: (c) => (c.dataset.data[c.dataIndex] < 0 ? "start" : "end"),
-            align: (c) => (c.dataset.data[c.dataIndex] < 0 ? "bottom" : "top"),
-            offset: 3,
-            color: (c) => (c.dataset.data[c.dataIndex] < 0 ? "#e11d48" : "#0f766e"),
-            font: { size: 10, weight: "bold" },
-            formatter: (v) => (v === 0 ? "0" : formatSingkatSaldo(v))
-          },
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: "#0f172a",
-            padding: 10,
-            cornerRadius: 10,
-            callbacks: {
-              label: (c) => ` Saldo: ${formatRupiahSaldo(c.parsed.y)}`
-            }
-          }
-        },
-        scales: {
-          x: {
-            grid: { display: false },
-            ticks: { font: { size: 10, weight: "bold" }, color: "#475569" }
-          },
-          y: {
-            grace: "12%",
-            grid: { color: "#f1f5f9" },
-            ticks: {
-              font: { size: 10, weight: "600" },
-              color: "#64748b",
-              callback: (v) => formatSingkatSaldo(v)
-            }
-          }
-        }
-      }
-    });
+      const noCls = isMinus
+        ? "bg-rose-600 text-white"
+        : isZero
+          ? "bg-slate-200 text-slate-600"
+          : "bg-teal-900 text-amber-300";
+
+      const badgeText = isMinus ? "MINUS" : isZero ? "NOL" : "SALDO";
+      const badgeCls = isMinus
+        ? "bg-rose-100 text-rose-700 border border-rose-200"
+        : isZero
+          ? "bg-slate-100 text-slate-500 border border-slate-200"
+          : "bg-emerald-50 text-emerald-700 border border-emerald-200";
+
+      const valCls = isMinus
+        ? "text-rose-600"
+        : isZero
+          ? "text-slate-400"
+          : "text-teal-800";
+
+      const namaEsc = String(nama).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+      return `
+        <div class="relative overflow-hidden rounded-xl border shadow-sm hover:shadow-md transition p-3 flex flex-col justify-between min-h-[104px] ${cardCls}">
+          <div class="absolute top-0 left-0 right-0 h-1 ${barCls}"></div>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-[11px] font-black shadow-sm ${noCls}">${no}</span>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${badgeCls}">${badgeText}</span>
+          </div>
+          <div class="mt-2.5 text-[11px] font-extrabold text-slate-700 uppercase tracking-wide truncate" title="${namaEsc}">${namaEsc}</div>
+          <div class="mt-1 text-sm font-black font-mono tracking-tight truncate ${valCls}" title="${formatRupiahSaldo(val)}">${formatRupiahSaldo(val)}</div>
+        </div>`;
+    }).join("");
   }
 
   function updateTampilanSaldo() {
@@ -29270,7 +29272,9 @@ Bendahara IZY`;
     { label: "JAN 2026", value: "2026-01" }, { label: "FEB 2026", value: "2026-02" }, { label: "MAR 2026", value: "2026-03" },
     { label: "APR 2026", value: "2026-04" }, { label: "MEI 2026", value: "2026-05" }, { label: "JUN 2026", value: "2026-06" },
     { label: "JUL 2026", value: "2026-07" }, { label: "AGU 2026", value: "2026-08" }, { label: "SEP 2026", value: "2026-09" },
-    { label: "OKT 2026", value: "2026-10" }, { label: "NOV 2026", value: "2026-11" }, { label: "DES 2026", value: "2026-12" }
+    { label: "OKT 2026", value: "2026-10" }, { label: "NOV 2026", value: "2026-11" }, { label: "DES 2026", value: "2026-12" },
+    { label: "JAN 2027", value: "2027-01" }, { label: "FEB 2027", value: "2027-02" }, { label: "MAR 2027", value: "2027-03" },
+    { label: "APR 2027", value: "2027-04" }, { label: "MEI 2027", value: "2027-05" }, { label: "JUN 2027", value: "2027-06" }
   ];
   const KM_JENIS_LIST = ["Kategori","Daftar","Pangkal","SPP","BOS","PIP","Donasi Ramadhan","Donasi Kelas","Donasi Pondok","Buffer","Tabungan Qurban","Tabungan Santri","Sewa Kaplingan"];
   let kmItems = [];
@@ -29427,7 +29431,10 @@ Bendahara IZY`;
     { label: "MEI 2026", value: "2026-05" }, { label: "JUN 2026", value: "2026-06" },
     { label: "JUL 2026", value: "2026-07" }, { label: "AGU 2026", value: "2026-08" },
     { label: "SEP 2026", value: "2026-09" }, { label: "OKT 2026", value: "2026-10" },
-    { label: "NOV 2026", value: "2026-11" }, { label: "DES 2026", value: "2026-12" }
+    { label: "NOV 2026", value: "2026-11" }, { label: "DES 2026", value: "2026-12" },
+    { label: "JAN 2027", value: "2027-01" }, { label: "FEB 2027", value: "2027-02" },
+    { label: "MAR 2027", value: "2027-03" }, { label: "APR 2027", value: "2027-04" },
+    { label: "MEI 2027", value: "2027-05" }, { label: "JUN 2027", value: "2027-06" }
   ];
   const KK_JENIS_LIST = ["Semua","Daftar","Pangkal","SPP","BOS","PIP","Donasi Kelas","Donasi Ramadhan","Donasi Pondok","Tabungan Santri","Kantin","Tabungan Qurban","Buffer","Sewa Kaplingan"];
   let kkItems = [];
@@ -29569,7 +29576,7 @@ Bendahara IZY`;
 <script>
 (function() {
   const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://menu-bendahara.nurwalad88.workers.dev";
-  const BULAN_GAJI = ["Jul 2026", "Agu 2026", "Sep 2026", "Okt 2026", "Nov 2026", "Des 2026"];
+  const BULAN_GAJI = ["Jul 2026", "Agu 2026", "Sep 2026", "Okt 2026", "Nov 2026", "Des 2026", "Jan 2027", "Feb 2027", "Mar 2027", "Apr 2027", "Mei 2027", "Jun 2027"];
   let gsDaftar = [];
   let gsLoadedBulan = "";
   let gsBulanInit = false;
