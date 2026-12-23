@@ -9,14 +9,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="IZY-PC" />
   <title>IZY-PC</title>
-  <link rel="icon" type="image/png" href="./icon-web.png">
-  <link rel="shortcut icon" type="image/png" href="./icon-web.png">
-  <link rel="apple-touch-icon" href="./splash-screen.png">
-  <link rel="apple-touch-icon" sizes="120x120" href="./splash-screen.png">
-  <link rel="apple-touch-icon" sizes="152x152" href="./splash-screen.png">
-  <link rel="apple-touch-icon" sizes="167x167" href="./splash-screen.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="./splash-screen.png">
-  <link rel="apple-touch-icon-precomposed" href="./splash-screen.png">
+  <link rel="icon" type="image/png" href="https://izyportal.github.io/pc/icon-web.png">
+  <link rel="shortcut icon" type="image/png" href="https://izyportal.github.io/pc/icon-web.png">
+  <link rel="apple-touch-icon" href="https://izyportal.github.io/pc/icon-web.png">
+  <link rel="apple-touch-icon" sizes="120x120" href="https://izyportal.github.io/pc/icon-web.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="https://izyportal.github.io/pc/icon-web.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="https://izyportal.github.io/pc/icon-web.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://izyportal.github.io/pc/icon-web.png">
+  <link rel="apple-touch-icon-precomposed" href="https://izyportal.github.io/pc/icon-web.png">
   <link rel="manifest" href="./manifest.json" />
 
   <!-- Tailwind CSS, Font & Icons -->
@@ -41,11 +41,296 @@
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script>
+(function () {
+  const WORKER_URL = "https://proxy-biodata-jurnal.nurwalad88.workers.dev/";
+  const PROXY_ORIGIN = "https://__izy_proxy__/";
+  const origFetch = window.fetch.bind(window);
+  const listenersByKey = new Map();
+
+  function normPath(p) { return String(p || "").replace(/^\/+|\/+$/g, ""); }
+  function joinPath(a, b) {
+    const p1 = normPath(a), p2 = normPath(b);
+    return !p1 ? p2 : (!p2 ? p1 : p1 + "/" + p2);
+  }
+  function parentPath(p) {
+    const np = normPath(p);
+    const idx = np.lastIndexOf("/");
+    return idx === -1 ? "" : np.slice(0, idx);
+  }
+  function lastKey(p) {
+    const np = normPath(p);
+    if (!np) return null;
+    const parts = np.split("/");
+    return parts[parts.length - 1];
+  }
+  function genPushKey() {
+    const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    let r = "";
+    for (let i = 0; i < 10; i++) r += chars[Math.floor(Math.random() * chars.length)];
+    return "-P" + Date.now().toString(36) + r;
+  }
+  function extractAlias(urlOrDb) {
+    const m = String(urlOrDb || "").match(/^https:\/\/__izy_proxy__\/([a-z0-9_]+)\/?/i);
+    return m ? m[1] : (String(urlOrDb || "") || "biodata");
+  }
+  function notifyLocal(alias, path) {
+    const np = normPath(path);
+    [alias + ":" + np, alias + ":" + parentPath(np)].forEach(k => {
+      const s = listenersByKey.get(k);
+      if (s) s.forEach(fn => { try { fn(); } catch (_) {} });
+    });
+  }
+  function registerListener(alias, path, fn) {
+    const k = alias + ":" + normPath(path);
+    if (!listenersByKey.has(k)) listenersByKey.set(k, new Set());
+    listenersByKey.get(k).add(fn);
+    return () => {
+      const s = listenersByKey.get(k);
+      if (s) { s.delete(fn); if (s.size === 0) listenersByKey.delete(k); }
+    };
+  }
+  async function callWorker(dbAlias, action, path, data, query, signal) {
+    const payload = { db: dbAlias, action, path: normPath(path) };
+    if (data !== undefined) payload.data = data;
+    if (query && Object.keys(query).length) payload.query = query;
+    const res = await origFetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.status === "gagal") {
+      const err = new Error(json.pesan || ("Worker HTTP " + res.status));
+      err.httpStatus = res.status || 500;
+      throw err;
+    }
+    return json;
+  }
+  function makeSnapshot(val, key, dbAlias, path) {
+    const safeVal = (val === undefined) ? null : val;
+    const snap = {
+      key: key !== undefined ? key : lastKey(path),
+      val: () => safeVal,
+      exists: () => safeVal !== null && safeVal !== undefined,
+      hasChild: (k) => safeVal && typeof safeVal === "object" && Object.prototype.hasOwnProperty.call(safeVal, k),
+      numChildren: () => (safeVal && typeof safeVal === "object") ? Object.keys(safeVal).length : 0,
+      forEach: (cb) => {
+        if (!safeVal || typeof safeVal !== "object") return false;
+        for (const k of Object.keys(safeVal)) {
+          if (cb(makeSnapshot(safeVal[k], k, dbAlias, joinPath(path, k)))) return true;
+        }
+        return false;
+      },
+      child: (sub) => {
+        const parts = normPath(sub).split("/").filter(Boolean);
+        let cur = safeVal;
+        for (const p of parts) {
+          if (cur && typeof cur === "object" && Object.prototype.hasOwnProperty.call(cur, p)) cur = cur[p];
+          else { cur = null; break; }
+        }
+        return makeSnapshot(cur, lastKey(sub), dbAlias, joinPath(path, sub));
+      },
+      toJSON: () => safeVal
+    };
+    return snap;
+  }
+  function makeCompatRef(dbAlias, path, query) {
+    const np = normPath(path);
+    const q = query ? { ...query } : {};
+    const api = {
+      key: lastKey(np),
+      path: np,
+      ref: null,
+      child: (sub) => makeCompatRef(dbAlias, joinPath(np, sub), {}),
+      orderByChild: (f) => makeCompatRef(dbAlias, np, { ...q, orderBy: f }),
+      orderByKey: () => makeCompatRef(dbAlias, np, { ...q, orderBy: "$key" }),
+      orderByValue: () => makeCompatRef(dbAlias, np, { ...q, orderBy: "$value" }),
+      equalTo: (v) => makeCompatRef(dbAlias, np, { ...q, equalTo: v }),
+      startAt: (v) => makeCompatRef(dbAlias, np, { ...q, startAt: v }),
+      endAt: (v) => makeCompatRef(dbAlias, np, { ...q, endAt: v }),
+      limitToFirst: (n) => makeCompatRef(dbAlias, np, { ...q, limitToFirst: Number(n) }),
+      limitToLast: (n) => makeCompatRef(dbAlias, np, { ...q, limitToLast: Number(n) }),
+      get: async () => {
+        const json = await callWorker(dbAlias, "get", np, undefined, q);
+        return makeSnapshot(json.data, lastKey(np), dbAlias, np);
+      },
+      once: async (ev, cb, errCb) => {
+        try {
+          const snap = await api.get();
+          if (typeof cb === "function") cb(snap);
+          return snap;
+        } catch (err) {
+          if (typeof errCb === "function") errCb(err);
+          throw err;
+        }
+      },
+      on: (ev, cb, errCb) => {
+        const run = () => api.get().then(s => { try { cb(s); } catch (_) {} }).catch(e => { if (typeof errCb === "function") errCb(e); });
+        run();
+        const unsub = registerListener(dbAlias, np, run);
+        cb._izyUnsub = unsub;
+        return cb;
+      },
+      off: (ev, cb) => {
+        if (cb && typeof cb._izyUnsub === "function") cb._izyUnsub();
+        else listenersByKey.delete(dbAlias + ":" + np);
+      },
+      set: async (val) => {
+        await callWorker(dbAlias, "set", np, val);
+        notifyLocal(dbAlias, np);
+      },
+      update: async (val) => {
+        await callWorker(dbAlias, "update", np, val);
+        notifyLocal(dbAlias, np);
+      },
+      remove: async () => {
+        await callWorker(dbAlias, "remove", np);
+        notifyLocal(dbAlias, np);
+      },
+      push: (val) => {
+        const newKey = genPushKey();
+        const childRef = makeCompatRef(dbAlias, joinPath(np, newKey), {});
+        const p = (val !== undefined)
+          ? callWorker(dbAlias, "push", np, val).then(res => {
+              const actualKey = (res && res.name) ? res.name : newKey;
+              notifyLocal(dbAlias, np);
+              const cr = makeCompatRef(dbAlias, joinPath(np, actualKey), {});
+              cr.key = actualKey;
+              return cr;
+            })
+          : Promise.resolve(childRef);
+        const proxyObj = Object.assign(childRef, {
+          then: (onF, onR) => p.then(onF, onR),
+          catch: (onR) => p.catch(onR),
+          finally: (onF) => p.finally(onF)
+        });
+        return proxyObj;
+      },
+      onDisconnect: () => ({
+        set: () => Promise.resolve(),
+        update: () => Promise.resolve(),
+        remove: () => Promise.resolve(),
+        cancel: () => Promise.resolve()
+      }),
+      transaction: async (fn) => {
+        const curSnap = await api.get();
+        const nextVal = fn(curSnap.val());
+        if (nextVal !== undefined) {
+          await callWorker(dbAlias, "set", np, nextVal);
+          notifyLocal(dbAlias, np);
+        }
+        return { committed: true, snapshot: makeSnapshot(nextVal, lastKey(np), dbAlias, np) };
+      }
+    };
+    api.ref = api;
+    return api;
+  }
+
+  function makeCompatDb(dbAlias) {
+    return {
+      ref: (path) => makeCompatRef(dbAlias, path || "", {}),
+      goOffline: () => {},
+      goOnline: () => {},
+      app: { options: { databaseURL: PROXY_ORIGIN + dbAlias } }
+    };
+  }
+
+  // Intercept fetch() for https://__izy_proxy__/<alias>/<path>.json
+  window.fetch = async function (input, init) {
+    const urlStr = (typeof input === "string") ? input : (input && input.url ? input.url : "");
+    if (urlStr.startsWith(PROXY_ORIGIN)) {
+      const u = new URL(urlStr);
+      const parts = u.pathname.replace(/^\/+/, "").split("/");
+      const alias = parts.shift() || "biodata";
+      let pathPart = parts.join("/").replace(/\.json$/i, "");
+      try { pathPart = decodeURIComponent(pathPart); } catch (_) {}
+      const method = String((init && init.method) || "GET").toUpperCase();
+      let action = "get";
+      if (method === "POST") action = "push";
+      else if (method === "PUT") action = "set";
+      else if (method === "PATCH") action = "update";
+      else if (method === "DELETE") action = "remove";
+      let bodyData = undefined;
+      if (init && init.body !== undefined && init.body !== null) {
+        try { bodyData = typeof init.body === "string" ? JSON.parse(init.body) : init.body; }
+        catch (_) { bodyData = init.body; }
+      }
+      const query = {};
+      u.searchParams.forEach((v, k) => {
+        if (k === "auth" || k === "shallow") return;
+        try { query[k] = JSON.parse(v); } catch (_) { query[k] = v; }
+      });
+      const json = await callWorker(alias, action, pathPart, bodyData, query, init && init.signal);
+      let respBody = null;
+      if (action === "get") respBody = json.data !== undefined ? json.data : null;
+      else if (action === "push") respBody = { name: json.name };
+      else if (action === "set" || action === "update") respBody = json.data !== undefined ? json.data : bodyData;
+      else respBody = null;
+      return new Response(JSON.stringify(respBody), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    return origFetch(input, init);
+  };
+
+  window.__izyProxyCallWorker = callWorker;
+  window.__izyWrapFirebaseCompat = function () {
+    if (!window.firebase || window.firebase.__izyPatched) return;
+    window.firebase.__izyPatched = true;
+    const origInit = window.firebase.initializeApp.bind(window.firebase);
+    const proxyApps = new Map();
+    window.firebase.initializeApp = function (cfg, name) {
+      if (cfg && typeof cfg.databaseURL === "string" && cfg.databaseURL.startsWith(PROXY_ORIGIN)) {
+        const alias = extractAlias(cfg.databaseURL);
+        const appName = name || "[DEFAULT]";
+        const fakeApp = {
+          name: appName,
+          options: { ...cfg },
+          database: () => makeCompatDb(alias)
+        };
+        proxyApps.set(appName, fakeApp);
+        return fakeApp;
+      }
+      return origInit(cfg, name);
+    };
+    const origApp = window.firebase.app.bind(window.firebase);
+    window.firebase.app = function (name) {
+      const appName = name || "[DEFAULT]";
+      if (proxyApps.has(appName)) return proxyApps.get(appName);
+      return origApp(name);
+    };
+    const origDb = window.firebase.database ? window.firebase.database.bind(window.firebase) : null;
+    if (origDb) {
+      const patchedDb = function (app) {
+        if (app && typeof app.database === "function" && app.options && typeof app.options.databaseURL === "string" && app.options.databaseURL.startsWith(PROXY_ORIGIN)) {
+          return app.database();
+        }
+        return origDb(app);
+      };
+      patchedDb.ServerValue = origDb.ServerValue || { TIMESTAMP: { ".sv": "timestamp" } };
+      window.firebase.database = patchedDb;
+    }
+  };
+  document.addEventListener("DOMContentLoaded", () => { window.__izyWrapFirebaseCompat(); });
+  // Run immediately right after firebase-database-compat.js loads too
+  const _t = setInterval(() => {
+    if (window.firebase && window.firebase.database) {
+      window.__izyWrapFirebaseCompat();
+      clearInterval(_t);
+    }
+  }, 15);
+  setTimeout(() => clearInterval(_t), 8000);
+})();
+</script>
+
   <script>
     const fbAppKontrol = firebase.initializeApp({
       apiKey: "AIzaSyChmL34vnVGBIOLAmrWqBEnVmo59dNxPOk",
       authDomain: "qurban-59d3d.firebaseapp.com",
-      databaseURL: "https://qurban-59d3d-default-rtdb.asia-southeast1.firebasedatabase.app",
+      databaseURL: "https://__izy_proxy__/qurban",
       projectId: "qurban-59d3d",
       storageBucket: "qurban-59d3d.firebasestorage.app",
       messagingSenderId: "232162742112",
@@ -1961,6 +2246,9 @@
             </button>
             <button id="tabBtnGajiStaf" onclick="pindahMenu('gajiStaf')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2">
               <i class="fa-solid fa-money-check-dollar w-4 text-center"></i> Gaji Staf
+            </button>
+            <button id="tabBtnKontrolKeringanan" onclick="pindahMenu('kontrolKeringanan')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2">
+              <i class="fa-solid fa-shield-halved w-4 text-center"></i> Kontrol Keringanan
             </button>
             <button type="button" id="tabBtnLogoutBendahara" onclick="window.logoutBendahara()" class="w-full text-left p-2 mt-1 rounded-lg text-xs font-bold text-rose-300 hover:bg-rose-500/20 hover:text-rose-100 border-t border-white/10 pt-2.5 flex items-center gap-2 transition cursor-pointer">
               <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> Logout Bendahara
@@ -7959,6 +8247,519 @@
             </div>
           </section>
 
+          <section id="panelKontrolKeringanan" class="w-full hidden animate-[fadeIn_0.3s_ease-in-out]">
+  <style>
+    #panelKontrolKeringanan {
+      min-height: 75vh; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+      background: #f1f5f9;
+      padding-bottom: 40px;
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    .kk-header {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(15,118,110,0.25);
+    }
+    .kk-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .kk-btn-icon {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .kk-btn-icon:active { transform: scale(0.96); }
+    .kk-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kk-sub {
+      font-size: 11px;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+    .kk-body {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 12px 12px 28px;
+    }
+    .kk-notice {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .kk-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .kk-tab {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .kk-tab.active {
+      background: #fff;
+      color: #0f766e;
+      box-shadow: 0 2px 6px rgba(15,23,42,0.08);
+    }
+    .kk-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kk-kpi {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+    .kk-kpi-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .kk-kpi-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+    .kk-kpi-val.warn { color: #d97706; }
+    .kk-kpi-val.teal { color: #0f766e; }
+    .kk-controls {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kk-search {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+    .kk-search:focus { border-color: #0d9488; box-shadow: 0 0 0 2px rgba(13,148,136,0.15); }
+    .kk-filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .kk-chk-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+    .kk-chk-wrap input { width: 16px; height: 16px; accent-color: #d97706; }
+    .kk-btn-add {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .kk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .kk-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .kk-card.is-keringanan {
+      border-left-color: #f59e0b;
+      background: #fffdf5;
+    }
+    .kk-card-main { min-width: 0; flex: 1; }
+    .kk-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+    .kk-meta {
+      font-size: 11.5px;
+      color: #475569;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .kk-note {
+      font-size: 11px;
+      color: #b45309;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+    .kk-card-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .kk-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 99px;
+      letter-spacing: 0.3px;
+    }
+    .kk-badge.warn { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+    .kk-badge.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .kk-badge.off { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+    .kk-btn-edit {
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .kk-empty {
+      background: #fff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: #64748b;
+      font-weight: 600;
+    }
+    /* Modal */
+    .kk-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.55);
+      z-index: 999999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 14px 90px;
+      box-sizing: border-box;
+    }
+    .kk-modal-backdrop.active { display: flex; }
+    .kk-modal {
+      background: #fff;
+      width: 100%;
+      max-width: 460px;
+      max-height: calc(100vh - 115px);
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 45px rgba(15,23,42,0.3);
+      box-sizing: border-box;
+    }
+    .kk-modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f766e;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kk-field { margin-bottom: 10px; }
+    .kk-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .kk-field input[type="text"],
+    .kk-field input[type="number"],
+    .kk-field select,
+    .kk-field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .kk-sec-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .kk-sec-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0f766e;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .kk-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .kk-modal-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .kk-btn-save {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .kk-btn-cancel {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .kk-btn-del {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+
+  <div class="kk-header">
+    <div class="kk-header-left">
+      <button type="button" class="kk-btn-icon" onclick="switchMainView('bendahara')">← Kembali</button>
+      <div>
+        <div class="kk-title">Kontrol Keringanan</div>
+        <div class="kk-sub">Uang Daftar, Pangkal &amp; SPP (Firebase)</div>
+      </div>
+    </div>
+    <button type="button" class="kk-btn-icon" onclick="window.kk_refresh()">Refresh</button>
+  </div>
+
+  <div class="kk-body">
+    <div id="kk_notice" class="kk-notice"></div>
+
+    <div class="kk-tabs">
+      <button type="button" class="kk-tab active" data-tab="daftar" onclick="window.kk_setTab('daftar')">Uang Daftar</button>
+      <button type="button" class="kk-tab" data-tab="pangkal" onclick="window.kk_setTab('pangkal')">Uang Pangkal</button>
+      <button type="button" class="kk-tab" data-tab="spp" onclick="window.kk_setTab('spp')">SPP</button>
+    </div>
+
+    <div class="kk-kpi-row">
+      <div class="kk-kpi">
+        <div class="kk-kpi-lbl">Total Santri</div>
+        <div class="kk-kpi-val teal" id="kk_kpiTotal">0</div>
+      </div>
+      <div class="kk-kpi">
+        <div class="kk-kpi-lbl">Keringanan</div>
+        <div class="kk-kpi-val warn" id="kk_kpiKeringanan">0</div>
+      </div>
+      <div class="kk-kpi">
+        <div class="kk-kpi-lbl" id="kk_kpiTarifLbl">Tarif Default</div>
+        <div class="kk-kpi-val" id="kk_kpiTarif">-</div>
+      </div>
+    </div>
+
+    <div class="kk-controls">
+      <input type="text" id="kk_search" class="kk-search" placeholder="Cari nama santri atau catatan..." oninput="window.kk_render()">
+      <div class="kk-filter-row">
+        <label class="kk-chk-wrap">
+          <input type="checkbox" id="kk_onlyKeringanan" onchange="window.kk_render()">
+          Hanya yang dapat keringanan
+        </label>
+        <button type="button" class="kk-btn-add" onclick="window.kk_openModal('')">+ Tambah Santri</button>
+      </div>
+    </div>
+
+    <div id="kk_list" class="kk-list">
+      <div class="kk-empty">Memuat data dari Firebase...</div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Santri -->
+  <div id="kk_modal" class="kk-modal-backdrop" onclick="if(event.target===this) window.kk_closeModal()">
+    <div class="kk-modal">
+      <div class="kk-modal-title">
+        <span id="kk_modalTitle">Edit Data Keringanan</span>
+        <button type="button" class="kk-btn-cancel" style="padding:4px 10px;font-size:12px;" onclick="window.kk_closeModal()">✕</button>
+      </div>
+      <input type="hidden" id="kk_editKey">
+
+      <div class="kk-field">
+        <label>Nama Santri</label>
+        <input type="text" id="kk_nama" placeholder="Nama lengkap santri">
+      </div>
+      <div class="kk-grid-2">
+        <div class="kk-field">
+          <label>No. WA Wali</label>
+          <input type="text" id="kk_wa" placeholder="628xxxxxxxxxx">
+        </div>
+        <div class="kk-field">
+          <label>TP Pangkal</label>
+          <select id="kk_tp">
+            <option value="">- Kosong -</option>
+            <option value="TP.2024/2025">TP.2024/2025</option>
+            <option value="TP.2025/2026">TP.2025/2026</option>
+            <option value="TP.2026/2027">TP.2026/2027</option>
+            <option value="TP.2027/2028">TP.2027/2028</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Uang Daftar -->
+      <div class="kk-sec-box">
+        <div class="kk-sec-title">Uang Daftar</div>
+        <div class="kk-filter-row" style="margin-bottom:8px;">
+          <label class="kk-chk-wrap"><input type="checkbox" id="kk_dftAktif"> Aktif di tunggakan</label>
+          <label class="kk-chk-wrap"><input type="checkbox" id="kk_dftKeringanan"> Dapat keringanan</label>
+        </div>
+        <div class="kk-grid-2">
+          <div class="kk-field">
+            <label>Wajib (Rp)</label>
+            <input type="number" id="kk_dftWajib" placeholder="250000">
+          </div>
+          <div class="kk-field">
+            <label>Sudah Bayar Awal (Rp)</label>
+            <input type="number" id="kk_dftSudah" placeholder="0">
+          </div>
+        </div>
+        <div class="kk-field" style="margin-bottom:0;">
+          <label>Catatan Daftar</label>
+          <input type="text" id="kk_dftCatatan" placeholder="Contoh: Bebas Uang Daftar">
+        </div>
+      </div>
+
+      <!-- Uang Pangkal -->
+      <div class="kk-sec-box">
+        <div class="kk-sec-title">Uang Pangkal</div>
+        <div class="kk-filter-row" style="margin-bottom:8px;">
+          <label class="kk-chk-wrap"><input type="checkbox" id="kk_pklAktif"> Aktif di tunggakan</label>
+          <label class="kk-chk-wrap"><input type="checkbox" id="kk_pklKeringanan"> Dapat keringanan</label>
+        </div>
+        <div class="kk-grid-2">
+          <div class="kk-field">
+            <label>Wajib (Rp)</label>
+            <input type="number" id="kk_pklWajib" placeholder="7500000">
+          </div>
+          <div class="kk-field">
+            <label>Sudah Bayar Awal (Rp)</label>
+            <input type="number" id="kk_pklSudah" placeholder="0">
+          </div>
+        </div>
+        <div class="kk-field" style="margin-bottom:0;">
+          <label>Catatan Pangkal</label>
+          <input type="text" id="kk_pklCatatan" placeholder="Contoh: Keringanan : 2.000.000">
+        </div>
+      </div>
+
+      <!-- SPP -->
+      <div class="kk-sec-box">
+        <div class="kk-sec-title">SPP</div>
+        <div class="kk-filter-row" style="margin-bottom:8px;">
+          <label class="kk-chk-wrap"><input type="checkbox" id="kk_sppAktif"> Aktif di tunggakan</label>
+          <label class="kk-chk-wrap"><input type="checkbox" id="kk_sppKeringanan"> Dapat keringanan</label>
+        </div>
+        <div class="kk-field">
+          <label>Bulan Dikecualikan (pisahkan koma)</label>
+          <textarea id="kk_sppExclude" rows="2" placeholder="Jul 2025, Aug 2025, ..."></textarea>
+        </div>
+        <div class="kk-field" style="margin-bottom:0;">
+          <label>Catatan SPP</label>
+          <input type="text" id="kk_sppCatatan" placeholder="Contoh: Beasiswa / Diskon 50%">
+        </div>
+      </div>
+
+      <div class="kk-modal-actions">
+        <button type="button" id="kk_btnDelete" class="kk-btn-del" onclick="window.kk_delete()" style="display:none;">Hapus</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" class="kk-btn-cancel" onclick="window.kk_closeModal()">Batal</button>
+          <button type="button" id="kk_btnSave" class="kk-btn-save" onclick="window.kk_save()">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
         </div>
       </main>
 
@@ -8321,7 +9122,7 @@
       'rekapKinerja', 'cekInputNilai', 'cekJurnal', 'rekapPrestasi', 'profilData',
       'rosterMapel', 'rankingKelas', 'klasemenAdab', 'rekapTasmi', 'inputTasmi', 'nilaiUjianTahfizh',
       'capaianTahfizh', 'belumSetoran', 'hasilUjianTahfizh', 'download', 'inbox', 'ujian', 'kontrolUjian',
-      'kaldik', 'daftar', 'galeri', 'nilaiRataAkademik', 'cetakRapor', 'inputAmalYaumi', 'pengembanganDiri', 'rekapAmalYaumi', 'inputKeuangan', 'saldoKeuangan', 'tunggakanSpp', 'tunggakanPangkal', 'tunggakanDaftar', 'kasMasuk', 'kasKeluar', 'gajiStaf'
+      'kaldik', 'daftar', 'galeri', 'nilaiRataAkademik', 'cetakRapor', 'inputAmalYaumi', 'pengembanganDiri', 'rekapAmalYaumi', 'inputKeuangan', 'saldoKeuangan', 'tunggakanSpp', 'tunggakanPangkal', 'tunggakanDaftar', 'kasMasuk', 'kasKeluar', 'gajiStaf', 'kontrolKeringanan'
     ]);
 
     let _izyCurrentMenu = 'beranda';
@@ -8371,7 +9172,7 @@
       const panels = [
         'panelBeranda', 'panelInputSoal', 'panelDaftarSoal', 'panelCekBankSoal', 'panelSettingSoal',
         'panelSetoran', 'panelInputKbm', 'panelNilaiKbm', 'panelNilaiLintasMinat', 'panelNilaiLisan', 'panelAbsenKbm', 'panelAbsenKst', 'panelAdab',
-        'panelRekapKbm', 'panelRekapTahfizh', 'panelRekapNilai', 'panelRekapAbsenKbm', 'panelRekapAdab', 'panelRekapKinerja', 'panelCekInputNilai', 'panelCekJurnal', 'panelRekapPrestasi', 'panelProfilData', 'panelRosterMapel', 'panelRankingKelas', 'panelKlasemenAdab', 'panelRekapTasmi', 'panelInputTasmi', 'panelNilaiUjianTahfizh', 'panelCapaianTahfizh', 'panelBelumSetoran', 'panelHasilUjianTahfizh', 'panelDownload', 'panelInbox', 'panelUjian', 'panelKontrolUjian', 'panelKaldik', 'panelDaftar', 'panelGaleri', 'panelNilaiRataAkademik', 'panelCetakRapor', 'panelInputAmalYaumi', 'panelPengembanganDiri', 'panelRekapAmalYaumi', 'panelInputKeuangan', 'panelSaldoKeuangan', 'panelTunggakanSpp', 'panelTunggakanPangkal', 'panelTunggakanDaftar', 'panelKasMasuk', 'panelKasKeluar', 'panelGajiStaf'
+        'panelRekapKbm', 'panelRekapTahfizh', 'panelRekapNilai', 'panelRekapAbsenKbm', 'panelRekapAdab', 'panelRekapKinerja', 'panelCekInputNilai', 'panelCekJurnal', 'panelRekapPrestasi', 'panelProfilData', 'panelRosterMapel', 'panelRankingKelas', 'panelKlasemenAdab', 'panelRekapTasmi', 'panelInputTasmi', 'panelNilaiUjianTahfizh', 'panelCapaianTahfizh', 'panelBelumSetoran', 'panelHasilUjianTahfizh', 'panelDownload', 'panelInbox', 'panelUjian', 'panelKontrolUjian', 'panelKaldik', 'panelDaftar', 'panelGaleri', 'panelNilaiRataAkademik', 'panelCetakRapor', 'panelInputAmalYaumi', 'panelPengembanganDiri', 'panelRekapAmalYaumi', 'panelInputKeuangan', 'panelSaldoKeuangan', 'panelTunggakanSpp', 'panelTunggakanPangkal', 'panelTunggakanDaftar', 'panelKasMasuk', 'panelKasKeluar', 'panelGajiStaf', 'panelKontrolKeringanan'
       ];
       panels.forEach(p => {
         const el = document.getElementById(p);
@@ -8381,7 +9182,7 @@
       const tabs = [
         'tabBtnBeranda', 'tabBtnInputSoal', 'tabBtnDaftarSoal', 'tabBtnCekBankSoal', 'tabBtnSettingSoal',
         'tabBtnSetoran', 'tabBtnInputKbm', 'tabBtnNilaiKbm', 'tabBtnNilaiLintasMinat', 'tabBtnNilaiLisan', 'tabBtnAbsenKbm', 'tabBtnAbsenKst', 'tabBtnAdab',
-        'tabBtnRekapKbm', 'tabBtnRekapTahfizh', 'tabBtnRekapNilai', 'tabBtnRekapAbsenKbm', 'tabBtnRekapAdab', 'tabBtnRekapKinerja', 'tabBtnCekInputNilai', 'tabBtnCekJurnal', 'tabBtnRekapPrestasi', 'tabBtnProfilData', 'tabBtnRosterMapel', 'tabBtnRankingKelas', 'tabBtnKlasemenAdab', 'tabBtnRekapTasmi', 'tabBtnInputTasmi', 'tabBtnNilaiUjianTahfizh', 'tabBtnCapaianTahfizh', 'tabBtnBelumSetoran', 'tabBtnHasilUjianTahfizh', 'tabBtnDownload', 'tabBtnInbox', 'tabBtnUjian', 'tabBtnKontrolUjian', 'tabBtnKaldik', 'tabBtnDaftar', 'tabBtnGaleri', 'tabBtnNilaiRataAkademik', 'tabBtnCetakRapor', 'tabBtnInputAmalYaumi', 'tabBtnPengembanganDiri', 'tabBtnRekapAmalYaumi', 'tabBtnInputKeuangan', 'tabBtnSaldoKeuangan', 'tabBtnTunggakanSpp', 'tabBtnTunggakanPangkal', 'tabBtnTunggakanDaftar', 'tabBtnKasMasuk', 'tabBtnKasKeluar', 'tabBtnGajiStaf'
+        'tabBtnRekapKbm', 'tabBtnRekapTahfizh', 'tabBtnRekapNilai', 'tabBtnRekapAbsenKbm', 'tabBtnRekapAdab', 'tabBtnRekapKinerja', 'tabBtnCekInputNilai', 'tabBtnCekJurnal', 'tabBtnRekapPrestasi', 'tabBtnProfilData', 'tabBtnRosterMapel', 'tabBtnRankingKelas', 'tabBtnKlasemenAdab', 'tabBtnRekapTasmi', 'tabBtnInputTasmi', 'tabBtnNilaiUjianTahfizh', 'tabBtnCapaianTahfizh', 'tabBtnBelumSetoran', 'tabBtnHasilUjianTahfizh', 'tabBtnDownload', 'tabBtnInbox', 'tabBtnUjian', 'tabBtnKontrolUjian', 'tabBtnKaldik', 'tabBtnDaftar', 'tabBtnGaleri', 'tabBtnNilaiRataAkademik', 'tabBtnCetakRapor', 'tabBtnInputAmalYaumi', 'tabBtnPengembanganDiri', 'tabBtnRekapAmalYaumi', 'tabBtnInputKeuangan', 'tabBtnSaldoKeuangan', 'tabBtnTunggakanSpp', 'tabBtnTunggakanPangkal', 'tabBtnTunggakanDaftar', 'tabBtnKasMasuk', 'tabBtnKasKeluar', 'tabBtnGajiStaf', 'tabBtnKontrolKeringanan'
       ];
       tabs.forEach(t => {
         const el = document.getElementById(t);
@@ -8632,6 +9433,10 @@
         document.getElementById('panelGajiStaf').classList.remove('hidden');
         document.getElementById('tabBtnGajiStaf').classList.add('active');
         if (typeof window.initGajiStaf === 'function') window.initGajiStaf();
+      } else if (menu === 'kontrolKeringanan') {
+        document.getElementById('panelKontrolKeringanan').classList.remove('hidden');
+        document.getElementById('tabBtnKontrolKeringanan').classList.add('active');
+        if (typeof window.initKontrolKeringanan === 'function') window.initKontrolKeringanan();
       }
       
       mainScroll.scrollTop = 0;
@@ -8819,13 +9624,13 @@
     // (dbBiodata diakses via WORKER_PROXY — lihat apiGet/apiPush di atas)
     const dbSetoran = getDatabase(initializeApp({
       apiKey: "AIzaSyDfpXCyG-Cn7iw3e3EdBRnkzJ5gctUHOtk",
-      databaseURL: "https://data-setoran-hafalan-quran-default-rtdb.asia-southeast1.firebasedatabase.app",
+      databaseURL: "https://__izy_proxy__/hafalan",
       projectId: "data-setoran-hafalan-quran"
     }, "appSetoran"));
 
     const dbKBM = getDatabase(initializeApp({
       authDomain: "nilai-absensi-kbm-01.firebaseapp.com",
-      databaseURL: "https://nilai-absensi-kbm-01-default-rtdb.asia-southeast1.firebasedatabase.app",
+      databaseURL: "https://__izy_proxy__/nilai_kbm",
       projectId: "nilai-absensi-kbm-01"
     }, "kbmApp"));
 
@@ -9175,13 +9980,13 @@
       apiKey: "AIzaSyAYoigAy-KhXy7Wynt0envOJdcLtwBiWno",
       authDomain: "absensihalaqoh.firebaseapp.com",
       projectId: "absensihalaqoh",
-      databaseURL: "https://absensihalaqoh-default-rtdb.asia-southeast1.firebasedatabase.app"
+      databaseURL: "https://__izy_proxy__/absen_halaqoh"
     }, "absensiApp"));
 
     const dbAdab = getDatabase(initializeApp({
       apiKey: "AIzaSyBqaDw83zEIWz1WuFZObhFQ_Q3IKZeguLM",
       authDomain: "nilaiadabsantri.firebaseapp.com",
-      databaseURL: "https://nilaiadabsantri-default-rtdb.asia-southeast1.firebasedatabase.app",
+      databaseURL: "https://__izy_proxy__/adab",
       projectId: "nilaiadabsantri",
       appId: "1:955510125946:web:50e5a8dca81e02245752c3"
     }, "appAdab"));
@@ -9189,7 +9994,7 @@
     const dbBankSoal = getDatabase(initializeApp({
       apiKey: "AIzaSyChmL34vnVGBIOLAmrWqBEnVmo59dNxPOk",
       authDomain: "qurban-59d3d.firebaseapp.com",
-      databaseURL: "https://qurban-59d3d-default-rtdb.asia-southeast1.firebasedatabase.app",
+      databaseURL: "https://__izy_proxy__/qurban",
       projectId: "qurban-59d3d",
       storageBucket: "qurban-59d3d.firebasestorage.app",
       messagingSenderId: "232162742112",
@@ -9199,7 +10004,7 @@
     const dbUjianTahfizh = getDatabase(initializeApp({
       apiKey: "AIzaSyD3pXFc-Ex6h6AqEuVbPlpENkRAO0qLUac",
       authDomain: "nilai-ujian-tahfizh.firebaseapp.com",
-      databaseURL: "https://nilai-ujian-tahfizh-default-rtdb.asia-southeast1.firebasedatabase.app",
+      databaseURL: "https://__izy_proxy__/ujian_tahfizh",
       projectId: "nilai-ujian-tahfizh",
       storageBucket: "nilai-ujian-tahfizh.firebasestorage.app",
       messagingSenderId: "343003245549",
@@ -9207,12 +10012,12 @@
     }, "appUjianTahfizh"));
 
     const dbChat = getDatabase(initializeApp({
-      databaseURL: "https://amal-yaumi-2f3f8-default-rtdb.asia-southeast1.firebasedatabase.app"
+      databaseURL: "https://__izy_proxy__/amal_yaumi"
     }, "chatApp"));
 
     const dbTasmi = getDatabase(initializeApp({
       apiKey: "AIzaSyDmUnpTU5FpgMRoHIpeD4zTMJ-xV7Aop74",
-      databaseURL: "https://tasmi-78b21-default-rtdb.asia-southeast1.firebasedatabase.app",
+      databaseURL: "https://__izy_proxy__/tasmi",
       projectId: "tasmi-78b21"
     }, "appTasmi"));
 
@@ -10649,7 +11454,7 @@
 
     window.refreshRekapPassPASData = async function() {
       try {
-        const resp = await fetch('https://qurban-59d3d-default-rtdb.asia-southeast1.firebasedatabase.app/setting_password.json', { cache: 'no-store' });
+        const resp = await fetch('https://__izy_proxy__/qurban/setting_password.json', { cache: 'no-store' });
         if (resp.ok) {
           const val = await resp.json();
           if (val && typeof val === 'object') {
@@ -17734,7 +18539,7 @@ ${bodyHtml}
       if (!_cekExcelJsReady()) return;
       Swal.fire({ title: 'Menyiapkan Rekap Absensi Halaqoh...', text: 'Mengambil data dari database...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
-        const res = await fetch("https://absensihalaqoh-default-rtdb.asia-southeast1.firebasedatabase.app/absensi_halaqoh.json");
+        const res = await fetch("https://__izy_proxy__/absen_halaqoh/absensi_halaqoh.json");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         if (!data) throw new Error("Data tidak ditemukan");
@@ -17852,7 +18657,7 @@ ${bodyHtml}
       try {
         const [snapBio, resAbs] = await Promise.all([
           apiGet("biodata", "identitas_santri"),
-          fetch("https://nilaikbm-61656-default-rtdb.asia-southeast1.firebasedatabase.app/absensi_kbm.json")
+          fetch("https://__izy_proxy__/nilaikbm/absensi_kbm.json")
         ]);
         if (!resAbs.ok) throw new Error("Gagal mengambil absensi KBM (HTTP " + resAbs.status + ")");
         const biodata = (snapBio && snapBio.val()) || {};
@@ -18012,7 +18817,7 @@ ${bodyHtml}
       if (!_cekExcelJsReady()) return;
       Swal.fire({ title: 'Menyiapkan Rekap Amal Yaumi...', text: 'Mengambil data amal yaumi santri...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
-        const res = await fetch("https://amal-yaumi-2f3f8-default-rtdb.asia-southeast1.firebasedatabase.app/amalan_santri.json");
+        const res = await fetch("https://__izy_proxy__/amal_yaumi/amalan_santri.json");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         if (!data) {
@@ -18361,7 +19166,7 @@ ${bodyHtml}
       try {
         const [snapBio, resAdab] = await Promise.all([
           apiGet("biodata", "identitas_santri"),
-          fetch("https://nilaiadabsantri-default-rtdb.asia-southeast1.firebasedatabase.app/laporan_adab.json")
+          fetch("https://__izy_proxy__/adab/laporan_adab.json")
         ]);
         if (!resAdab.ok) throw new Error("Gagal mengambil laporan adab (HTTP " + resAdab.status + ")");
         const dataBio = (snapBio && snapBio.val()) || {};
@@ -18640,15 +19445,15 @@ ${bodyHtml}
       };
 
       try {
-        const kbmBase = "https://nilai-absensi-kbm-01-default-rtdb.asia-southeast1.firebasedatabase.app";
+        const kbmBase = "https://__izy_proxy__/nilai_kbm";
         const [mapelRaw, akaRaw, absRaw, bioSnap, hafalanRaw, tahfizhRaw, adabRaw] = await Promise.all([
           fetchJsonSafe(`${kbmBase}/master_mapel.json`),
           fetchJsonSafe(`${kbmBase}/akademik.json`),
           fetchJsonSafe(`${kbmBase}/absensi_kbm.json`),
           apiGet("biodata", "biodata"), // Via Cloudflare Worker Proxy
-          fetchJsonSafe("https://data-setoran-hafalan-quran-default-rtdb.asia-southeast1.firebasedatabase.app/setoran_hafalan.json"),
-          fetchJsonSafe("https://nilai-ujian-tahfizh-default-rtdb.asia-southeast1.firebasedatabase.app/nilai_ujian_tahfizh.json"),
-          fetchJsonSafe("https://nilaiadabsantri-default-rtdb.asia-southeast1.firebasedatabase.app/laporan_adab.json")
+          fetchJsonSafe("https://__izy_proxy__/hafalan/setoran_hafalan.json"),
+          fetchJsonSafe("https://__izy_proxy__/ujian_tahfizh/nilai_ujian_tahfizh.json"),
+          fetchJsonSafe("https://__izy_proxy__/adab/laporan_adab.json")
         ]);
 
         const masterData = {};
@@ -20390,7 +21195,7 @@ ${bodyHtml}
     async function fetchNilaiUjianTahfizhData(forceRefresh = false) {
       return await izyFastRtdbGet(
         dbUjianTahfizh,
-        "https://nilai-ujian-tahfizh-default-rtdb.asia-southeast1.firebasedatabase.app",
+        "https://__izy_proxy__/ujian_tahfizh",
         "nilai_ujian_tahfizh",
         forceRefresh
       );
@@ -20415,9 +21220,9 @@ ${bodyHtml}
 
         await Promise.all([
           window.kbmFetchAllAkademik(isForceRefresh).then(d => rawAka = d || {}).catch(e => console.error("Error Aka:", e)),
-          izyFastRtdbGet(dbAdab, "https://nilaiadabsantri-default-rtdb.asia-southeast1.firebasedatabase.app", "laporan_adab", isForceRefresh).then(d => rawAdab = d || {}).catch(e => console.error("Error Adab:", e)),
+          izyFastRtdbGet(dbAdab, "https://__izy_proxy__/adab", "laporan_adab", isForceRefresh).then(d => rawAdab = d || {}).catch(e => console.error("Error Adab:", e)),
           fetchNilaiUjianTahfizhData(isForceRefresh).then(d => rawKst = d || {}).catch(e => console.error("Error KST:", e)),
-          izyFastRtdbGet(dbKBM, "https://nilai-absensi-kbm-01-default-rtdb.asia-southeast1.firebasedatabase.app", "master_mapel", isForceRefresh).then(d => mapelValObj = d || {}).catch(e => console.error("Error Mapel:", e))
+          izyFastRtdbGet(dbKBM, "https://__izy_proxy__/nilai_kbm", "master_mapel", isForceRefresh).then(d => mapelValObj = d || {}).catch(e => console.error("Error Mapel:", e))
         ]);
         const snapMapel = {
           exists: () => mapelValObj && Object.keys(mapelValObj).length > 0,
@@ -22332,21 +23137,21 @@ let inboxSesiAktifNamaID = "";
           pengembanganDiriRaw
         ] = await Promise.all([
           apiGet("biodata", "/").catch(() => ({ val: () => ({}) })),
-          izyFastRtdbGet(dbKBM, "https://nilai-absensi-kbm-01-default-rtdb.asia-southeast1.firebasedatabase.app", "master_mapel", forceReload).catch(() => ({})),
+          izyFastRtdbGet(dbKBM, "https://__izy_proxy__/nilai_kbm", "master_mapel", forceReload).catch(() => ({})),
           window.kbmFetchAllAkademik(forceReload).catch(() => ({})),
-          izyFastRtdbGet(dbKBM, "https://nilai-absensi-kbm-01-default-rtdb.asia-southeast1.firebasedatabase.app", "absensi_kbm", forceReload).catch(() => ({})),
-          izyFastRtdbGet(dbSetoran, "https://data-setoran-hafalan-quran-default-rtdb.asia-southeast1.firebasedatabase.app", "setoran_hafalan", forceReload).catch(() => ({})),
-          izyFastRtdbGet(dbUjianTahfizh, "https://nilai-ujian-tahfizh-default-rtdb.asia-southeast1.firebasedatabase.app", "nilai_ujian_tahfizh", forceReload).catch(() => ({})),
-          izyFastRtdbGet(dbAdab, "https://nilaiadabsantri-default-rtdb.asia-southeast1.firebasedatabase.app", "laporan_adab", forceReload).catch(() => ({})),
-          izyFastRtdbGet(dbKBM, "https://nilai-absensi-kbm-01-default-rtdb.asia-southeast1.firebasedatabase.app", "akademik/LINTAS_MINAT", forceReload).catch(() => ({})),
-          izyFastRtdbGet(dbKBM, "https://nilai-absensi-kbm-01-default-rtdb.asia-southeast1.firebasedatabase.app", "akademik/NILAI_LISAN", forceReload).catch(() => ({})),
-          izyFastRtdbGet(dbAdab, "https://nilaiadabsantri-default-rtdb.asia-southeast1.firebasedatabase.app", "pengembangan_diri", forceReload).catch(() => ({}))
+          izyFastRtdbGet(dbKBM, "https://__izy_proxy__/nilai_kbm", "absensi_kbm", forceReload).catch(() => ({})),
+          izyFastRtdbGet(dbSetoran, "https://__izy_proxy__/hafalan", "setoran_hafalan", forceReload).catch(() => ({})),
+          izyFastRtdbGet(dbUjianTahfizh, "https://__izy_proxy__/ujian_tahfizh", "nilai_ujian_tahfizh", forceReload).catch(() => ({})),
+          izyFastRtdbGet(dbAdab, "https://__izy_proxy__/adab", "laporan_adab", forceReload).catch(() => ({})),
+          izyFastRtdbGet(dbKBM, "https://__izy_proxy__/nilai_kbm", "akademik/LINTAS_MINAT", forceReload).catch(() => ({})),
+          izyFastRtdbGet(dbKBM, "https://__izy_proxy__/nilai_kbm", "akademik/NILAI_LISAN", forceReload).catch(() => ({})),
+          izyFastRtdbGet(dbAdab, "https://__izy_proxy__/adab", "pengembangan_diri", forceReload).catch(() => ({}))
         ]);
 
         let mapelVal = (mapelRaw && Object.keys(mapelRaw).length > 0) ? mapelRaw : null;
         if (!mapelVal) {
           try {
-            const resLeg = await fetch("https://nilai-absensi-kbm-01-default-rtdb.asia-southeast1.firebasedatabase.app/master_mapel.json");
+            const resLeg = await fetch("https://__izy_proxy__/nilai_kbm/master_mapel.json");
             if (resLeg.ok) mapelVal = await resLeg.json();
           } catch (e) {}
         }
@@ -25089,7 +25894,7 @@ let inboxSesiAktifNamaID = "";
     if(_dbKal) return _dbKal;
     try {
       var app;
-      try { app = firebase.app('appKalenderIzy'); } catch(e){ app = firebase.initializeApp({databaseURL:'https://kalender-31f6c-default-rtdb.asia-southeast1.firebasedatabase.app'}, 'appKalenderIzy'); }
+      try { app = firebase.app('appKalenderIzy'); } catch(e){ app = firebase.initializeApp({databaseURL:'https://__izy_proxy__/kalender'}, 'appKalenderIzy'); }
       _dbKal = app.database();
     } catch(e){ _dbKal = null; }
     return _dbKal;
@@ -27135,7 +27940,7 @@ let inboxSesiAktifNamaID = "";
   const CHAT_IZY_FIREBASE_CONFIG = {
     apiKey: "AIzaSyDhLZofCgcx-4k9gDQSLBZ-sEHUYzQANLw",
     authDomain: "chat-izy.firebaseapp.com",
-    databaseURL: "https://chat-izy-default-rtdb.asia-southeast1.firebasedatabase.app",
+    databaseURL: "https://__izy_proxy__/chat_izy",
     projectId: "chat-izy",
     storageBucket: "chat-izy.firebasestorage.app",
     messagingSenderId: "921616226645",
@@ -29976,7 +30781,7 @@ Bendahara IZY`;
 (function() {
   'use strict';
 
-  const VIEWER_RTDB_URL = 'https://viewer-97be1-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const VIEWER_RTDB_URL = 'https://__izy_proxy__/viewer';
   const VIEWER_FIREBASE_CONFIG = {
     apiKey: "AIzaSyCR6iGC9IF2Xoa9FyEp59hqkbyCMaWMGMY",
     authDomain: "viewer-97be1.firebaseapp.com",
@@ -31264,5 +32069,286 @@ Bendahara IZY`;
     };
   })();
 </script>
+
+<script>
+/* ---- KONTROL KERINGANAN (DAFTAR / PANGKAL / SPP) VIA CLOUDFLARE WORKER ---- */
+(function() {
+  let kkrInitDone = false;
+  let kkTab = 'daftar';
+  let kkTarifDefault = { daftar: 250000, pangkal: 7500000 };
+  let kkSantriMap = {};
+
+  function kkEscape(str) {
+    return String(str || '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+  function kkMakeKey(name) {
+    return String(name || '').trim().replace(/[.#$\[\]/]/g, '').replace(/\s+/g, '_');
+  }
+  function kkRp(n) {
+    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  }
+  async function kkWorker(action, path, data) {
+    if (typeof window.__izyProxyCallWorker === 'function') {
+      return await window.__izyProxyCallWorker('bendahara', action, path, data);
+    }
+    const resp = await fetch('https://proxy-biodata-jurnal.nurwalad88.workers.dev/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data !== undefined ? { db: 'bendahara', action, path, data } : { db: 'bendahara', action, path })
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok || json.status === 'gagal') throw new Error(json.pesan || ('HTTP ' + resp.status));
+    return json;
+  }
+
+  window.initKontrolKeringanan = async function() {
+    if (kkrInitDone) return;
+    kkrInitDone = true;
+    await window.kk_refresh();
+  };
+
+  window.kk_refresh = async function() {
+    const listEl = document.getElementById('kk_list');
+    const noticeEl = document.getElementById('kk_notice');
+    if (listEl) listEl.innerHTML = '<div class="kk-empty">Memuat data dari server...</div>';
+    try {
+      const json = await kkWorker('get', 'master_santri_keuangan');
+      const val = json && json.data;
+      if (val && typeof val === 'object') {
+        kkTarifDefault = {
+          daftar: Number(val.tarif_default?.daftar ?? 250000),
+          pangkal: Number(val.tarif_default?.pangkal ?? 7500000)
+        };
+        kkSantriMap = (val.santri && typeof val.santri === 'object') ? val.santri : {};
+        if (noticeEl) noticeEl.style.display = 'none';
+      } else {
+        kkSantriMap = {};
+        if (noticeEl) {
+          noticeEl.style.display = 'block';
+          noticeEl.innerHTML = 'Node <b>master_santri_keuangan</b> belum ada di database <b>bendahara</b>.';
+        }
+      }
+    } catch (err) {
+      console.error('Gagal memuat Kontrol Keringanan:', err);
+      if (noticeEl) {
+        noticeEl.style.display = 'block';
+        noticeEl.innerHTML = 'Gagal terhubung ke server: ' + kkEscape(err.message || err);
+      }
+    }
+    window.kk_render();
+  };
+
+  window.kk_switchTab = function(tab, btn) {
+    kkTab = tab;
+    document.querySelectorAll('#panelKontrolKeringanan .kk-tab').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    window.kk_render();
+  };
+
+  window.kk_render = function() {
+    const search = (document.getElementById('kk_search')?.value || '').trim().toLowerCase();
+    const onlyK = Boolean(document.getElementById('kk_onlyKeringanan')?.checked);
+    const listEl = document.getElementById('kk_list');
+    const entries = Object.entries(kkSantriMap)
+      .filter(([, s]) => s && s.nama)
+      .sort((a, b) => String(a[1].nama).localeCompare(String(b[1].nama)));
+
+    let totalAktif = 0, totalKeringanan = 0;
+    const filtered = [];
+    entries.forEach(([key, s]) => {
+      const sec = s[kkTab] || {};
+      const aktif = (kkTab === 'spp') ? (sec.aktif !== false) : Boolean(sec.aktif);
+      const isK = Boolean(sec.keringanan);
+      if (aktif) totalAktif++;
+      if (aktif && isK) totalKeringanan++;
+      if (!aktif) return;
+      if (onlyK && !isK) return;
+      if (search) {
+        const hay = [s.nama, s.tp_pangkal, sec.catatan, Array.isArray(sec.exclude_bulan) ? sec.exclude_bulan.join(' ') : ''].join(' ').toLowerCase();
+        if (!hay.includes(search)) return;
+      }
+      filtered.push([key, s, sec]);
+    });
+
+    const elTotal = document.getElementById('kk_statTotal');
+    const elK = document.getElementById('kk_statKeringanan');
+    const elLbl = document.getElementById('kk_statLabel3');
+    const elVal3 = document.getElementById('kk_statVal3');
+    if (elTotal) elTotal.textContent = totalAktif;
+    if (elK) elK.textContent = totalKeringanan;
+    if (kkTab === 'daftar') {
+      if (elLbl) elLbl.textContent = 'Default Daftar';
+      if (elVal3) elVal3.textContent = Math.round(kkTarifDefault.daftar / 1000) + ' rb';
+    } else if (kkTab === 'pangkal') {
+      if (elLbl) elLbl.textContent = 'Default Pangkal';
+      if (elVal3) elVal3.textContent = (kkTarifDefault.pangkal / 1000000).toFixed(1).replace('.0', '') + ' jt';
+    } else {
+      if (elLbl) elLbl.textContent = 'Pengecualian';
+      if (elVal3) elVal3.textContent = entries.filter(([, s]) => Array.isArray(s.spp?.exclude_bulan) && s.spp.exclude_bulan.length > 0).length;
+    }
+
+    if (!listEl) return;
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="kk-empty">Tidak ada data santri yang cocok dengan filter ini.</div>';
+      return;
+    }
+    listEl.innerHTML = filtered.map(([key, s, sec]) => {
+      const isK = Boolean(sec.keringanan);
+      const badge = isK ? '<span class="kk-badge k">KERINGANAN</span>' : '<span class="kk-badge n">NORMAL</span>';
+      let meta = '';
+      if (kkTab === 'daftar') {
+        meta = `Wajib: <b>${kkRp(sec.wajib ?? kkTarifDefault.daftar)}</b> &middot; Bayar Awal: <b>${kkRp(sec.sudah_bayar_awal ?? 0)}</b>`;
+      } else if (kkTab === 'pangkal') {
+        meta = `${s.tp_pangkal ? kkEscape(s.tp_pangkal) + ' &middot; ' : ''}Wajib: <b>${kkRp(sec.wajib ?? kkTarifDefault.pangkal)}</b> &middot; Bayar Awal: <b>${kkRp(sec.sudah_bayar_awal ?? 0)}</b>`;
+      } else {
+        const ex = Array.isArray(sec.exclude_bulan) ? sec.exclude_bulan : [];
+        meta = ex.length > 0 ? `Dikecualikan: <b>${ex.length} bln</b> (${kkEscape(ex.slice(0, 3).join(', '))}${ex.length > 3 ? ', ...' : ''})` : 'Semua bulan aktif ditagih';
+      }
+      const note = sec.catatan ? `<div class="kk-card-note">Catatan: ${kkEscape(sec.catatan)}</div>` : '';
+      return `
+        <div class="kk-card ${isK ? 'is-keringanan' : ''}">
+          <div class="kk-card-info">
+            <div class="kk-card-name">${kkEscape(s.nama)}</div>
+            <div class="kk-card-meta">${meta}</div>
+            ${note}
+          </div>
+          <div class="kk-card-right">
+            ${badge}
+            <button type="button" class="kk-btn-edit" onclick="window.kk_openEdit('${kkEscape(key)}')">Edit</button>
+          </div>
+        </div>`;
+    }).join('');
+  };
+
+  window.kk_openAdd = function() {
+    document.getElementById('kk_modalTitle').textContent = 'Tambah Santri Baru';
+    document.getElementById('kk_editKey').value = '';
+    document.getElementById('kk_nama').value = '';
+    document.getElementById('kk_nama').disabled = false;
+    document.getElementById('kk_wa').value = '';
+    document.getElementById('kk_tp').value = '';
+    document.getElementById('kk_dftAktif').checked = (kkTab === 'daftar');
+    document.getElementById('kk_dftKeringanan').checked = false;
+    document.getElementById('kk_dftWajib').value = kkTarifDefault.daftar;
+    document.getElementById('kk_dftSudah').value = 0;
+    document.getElementById('kk_dftCatatan').value = '';
+    document.getElementById('kk_pklAktif').checked = (kkTab === 'pangkal');
+    document.getElementById('kk_pklKeringanan').checked = false;
+    document.getElementById('kk_pklWajib').value = kkTarifDefault.pangkal;
+    document.getElementById('kk_pklSudah').value = 0;
+    document.getElementById('kk_pklCatatan').value = '';
+    document.getElementById('kk_sppAktif').checked = true;
+    document.getElementById('kk_sppKeringanan').checked = false;
+    document.getElementById('kk_sppExclude').value = '';
+    document.getElementById('kk_sppCatatan').value = '';
+    document.getElementById('kk_btnDelete').style.display = 'none';
+    document.getElementById('kk_modal').classList.add('open');
+  };
+
+  window.kk_openEdit = function(key) {
+    const s = kkSantriMap[key];
+    if (!s) return;
+    document.getElementById('kk_modalTitle').textContent = 'Edit Data Keringanan';
+    document.getElementById('kk_editKey').value = key;
+    document.getElementById('kk_nama').value = s.nama || '';
+    document.getElementById('kk_nama').disabled = false;
+    document.getElementById('kk_wa').value = s.wa || '';
+    document.getElementById('kk_tp').value = s.tp_pangkal || '';
+    const dft = s.daftar || {};
+    document.getElementById('kk_dftAktif').checked = Boolean(dft.aktif);
+    document.getElementById('kk_dftKeringanan').checked = Boolean(dft.keringanan);
+    document.getElementById('kk_dftWajib').value = dft.wajib ?? kkTarifDefault.daftar;
+    document.getElementById('kk_dftSudah').value = dft.sudah_bayar_awal ?? 0;
+    document.getElementById('kk_dftCatatan').value = dft.catatan || '';
+    const pkl = s.pangkal || {};
+    document.getElementById('kk_pklAktif').checked = Boolean(pkl.aktif);
+    document.getElementById('kk_pklKeringanan').checked = Boolean(pkl.keringanan);
+    document.getElementById('kk_pklWajib').value = pkl.wajib ?? kkTarifDefault.pangkal;
+    document.getElementById('kk_pklSudah').value = pkl.sudah_bayar_awal ?? 0;
+    document.getElementById('kk_pklCatatan').value = pkl.catatan || '';
+    const spp = s.spp || {};
+    document.getElementById('kk_sppAktif').checked = (spp.aktif !== false);
+    document.getElementById('kk_sppKeringanan').checked = Boolean(spp.keringanan);
+    document.getElementById('kk_sppExclude').value = Array.isArray(spp.exclude_bulan) ? spp.exclude_bulan.join(', ') : '';
+    document.getElementById('kk_sppCatatan').value = spp.catatan || '';
+    document.getElementById('kk_btnDelete').style.display = 'inline-block';
+    document.getElementById('kk_modal').classList.add('open');
+  };
+
+  window.kk_closeModal = function() {
+    document.getElementById('kk_modal').classList.remove('open');
+  };
+
+  window.kk_saveModal = async function() {
+    const nama = (document.getElementById('kk_nama').value || '').trim();
+    if (!nama) { alert('Nama santri wajib diisi.'); return; }
+    const existingKey = document.getElementById('kk_editKey').value;
+    const key = existingKey || kkMakeKey(nama);
+    if (!key) { alert('Nama santri tidak valid.'); return; }
+    const btn = document.getElementById('kk_btnSave');
+    const excludeArr = (document.getElementById('kk_sppExclude').value || '').split(',').map(x => x.trim()).filter(Boolean);
+    const payload = {
+      nama,
+      wa: (document.getElementById('kk_wa').value || '').trim(),
+      tp_pangkal: (document.getElementById('kk_tp').value || '').trim(),
+      daftar: {
+        aktif: document.getElementById('kk_dftAktif').checked,
+        wajib: Number(document.getElementById('kk_dftWajib').value || 0),
+        sudah_bayar_awal: Number(document.getElementById('kk_dftSudah').value || 0),
+        keringanan: document.getElementById('kk_dftKeringanan').checked,
+        catatan: (document.getElementById('kk_dftCatatan').value || '').trim()
+      },
+      pangkal: {
+        aktif: document.getElementById('kk_pklAktif').checked,
+        wajib: Number(document.getElementById('kk_pklWajib').value || 0),
+        sudah_bayar_awal: Number(document.getElementById('kk_pklSudah').value || 0),
+        keringanan: document.getElementById('kk_pklKeringanan').checked,
+        catatan: (document.getElementById('kk_pklCatatan').value || '').trim()
+      },
+      spp: {
+        aktif: document.getElementById('kk_sppAktif').checked,
+        exclude_bulan: excludeArr,
+        keringanan: document.getElementById('kk_sppKeringanan').checked,
+        catatan: (document.getElementById('kk_sppCatatan').value || '').trim()
+      }
+    };
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+    try {
+      await kkWorker('set', `master_santri_keuangan/santri/${key}`, payload);
+      kkSantriMap[key] = payload;
+      window.kk_closeModal();
+      window.kk_render();
+    } catch (err) {
+      console.error('Gagal menyimpan Kontrol Keringanan:', err);
+      alert('Gagal menyimpan data: ' + (err.message || err));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Simpan'; }
+    }
+  };
+
+  window.kk_deleteCurrent = async function() {
+    const key = document.getElementById('kk_editKey').value;
+    const nama = (document.getElementById('kk_nama').value || '').trim();
+    if (!key) return;
+    if (!confirm(`Hapus data "${nama || key}" dari master_santri_keuangan?`)) return;
+    const delBtn = document.getElementById('kk_btnDelete');
+    if (delBtn) { delBtn.disabled = true; delBtn.textContent = 'Menghapus...'; }
+    try {
+      await kkWorker('remove', `master_santri_keuangan/santri/${key}`);
+      delete kkSantriMap[key];
+      window.kk_closeModal();
+      window.kk_render();
+    } catch (err) {
+      console.error('Gagal menghapus data:', err);
+      alert('Gagal menghapus data: ' + (err.message || err));
+    } finally {
+      if (delBtn) { delBtn.disabled = false; delBtn.textContent = 'Hapus'; }
+    }
+  };
+})();
+</script>
+
 </body>
 </html>
