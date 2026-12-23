@@ -6263,6 +6263,9 @@
                   <p class="text-[9px] text-teal-100 font-medium">Rekapitulasi nilai ujian tahfizh santri (Nilai Asli &amp; Bobot 30% KST)</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="hutExportExcel()" id="btnExportHut" class="bg-amber-500 hover:bg-amber-400 text-white px-2.5 py-1 rounded text-[9px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-file-excel"></i> Export Excel
+                  </button>
                   <button type="button" onclick="pindahMenu('nilaiUjianTahfizh')" class="bg-emerald-500 hover:bg-emerald-400 text-white px-2.5 py-1 rounded text-[9px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-plus-circle"></i> Input Nilai Tahfizh
                   </button>
@@ -15359,6 +15362,41 @@ ${bodyHtml}
             const mplKey = window.kbmSanitizeKey(mpl);
             const akademikRef = ref(dbKBM, `akademik/${tipeSimpan}/${klsKey}/${mplKey}`);
 
+            // Cek duplikat khusus PTS dan PAS: tolak jika sudah pernah diinput sebelumnya
+            if (tipeSimpan === 'PTS' || tipeSimpan === 'PAS') {
+              const normKbm = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+              const existingSnap = await get(akademikRef);
+              const existingData = existingSnap && existingSnap.exists() ? (existingSnap.val() || {}) : {};
+              const existingList = Object.values(existingData).filter(x => x && typeof x === 'object');
+              const duplikatNama = [];
+
+              inps.forEach(inp => {
+                const nm = inp.dataset.nama || '';
+                let g = inp.dataset.gender ? inp.dataset.gender.toUpperCase() : "L";
+                g = (g.startsWith('P') || g === 'PUTRI') ? "P" : "L";
+                const sudahAda = existingList.some(ex => {
+                  let eg = String(ex.gender || 'L').toUpperCase();
+                  eg = (eg.startsWith('P') || eg === 'PUTRI') ? 'P' : 'L';
+                  return normKbm(ex.nama) === normKbm(nm)
+                    && eg === g
+                    && normKbm(ex.kategori) === normKbm(kategoriNilai);
+                });
+                if (sudahAda) duplikatNama.push(nm);
+              });
+
+              if (duplikatNama.length > 0) {
+                const preview = duplikatNama.slice(0, 8).map(n => `• ${n}`).join('<br>');
+                const sisa = duplikatNama.length > 8 ? `<br><i>...dan ${duplikatNama.length - 8} santri lainnya</i>` : '';
+                Swal.fire({
+                  icon: 'warning',
+                  title: 'Input Ditolak!',
+                  html: `Nilai <b>${tipeSimpan}</b> mapel <b>${mpl}</b> (${kls}, Kategori: <b>${kategoriNilai}</b>) sudah pernah diinput sebelumnya untuk:<br><br><div style="text-align:left;max-height:180px;overflow-y:auto;font-size:12px;">${preview}${sisa}</div>`,
+                  confirmButtonColor: '#008080'
+                });
+                return;
+              }
+            }
+
             const tasks = [];
             const genderFlags = {};
             inps.forEach(inp => {
@@ -16948,6 +16986,21 @@ ${bodyHtml}
       const toastMsg = document.getElementById('itm_toastMsgContent');
       if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...'; }
       try {
+        const normT = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const snapExistTasmi = await get(ref(dbTasmi, 'tasmi'));
+        const existTasmiObj = snapExistTasmi && snapExistTasmi.exists() ? (snapExistTasmi.val() || {}) : {};
+        const isDupTasmi = Object.values(existTasmiObj).some(item => {
+          if (!item || typeof item !== 'object') return false;
+          return normT(item.namaSantri) === normT(itm_pending.namaSantri)
+            && normT(item.kelas) === normT(itm_pending.kelas)
+            && normT(item.ustadz) === normT(itm_pending.ustadz)
+            && normT(item.tanggal) === normT(itm_pending.tanggal)
+            && normT(item.nilai) === normT(itm_pending.nilai);
+        });
+        if (isDupTasmi) {
+          window.itm_tampilkanError(`<b>Input Ditolak!</b><br><br>Data tasmi' untuk <b>${itm_pending.namaSantri}</b> (Kelas ${itm_pending.kelas}, Pembimbing: ${itm_pending.ustadz}, Tanggal: ${itm_pending.tanggal}, Nilai: ${itm_pending.nilai}) <b>sudah pernah diinput sebelumnya</b>.`);
+          return;
+        }
         await push(ref(dbTasmi, 'tasmi'), itm_pending);
         if (toastMsg) toastMsg.innerHTML = `Data tasmi' santri <b>${itm_pending.namaSantri}</b> (Juz ${itm_pending.juz.join(', ')}) berhasil disimpan ke sistem.`;
         if (toast) { toast.style.display = 'flex'; setTimeout(() => { toast.classList.add('active'); }, 10); }
@@ -17118,6 +17171,26 @@ ${bodyHtml}
       if (btnVerifikasi) { btnVerifikasi.disabled = true; btnVerifikasi.textContent = "Menyimpan..."; }
 
       try {
+        const snapExistNut = await get(ref(dbUjianTahfizh, "nilai_ujian_tahfizh"));
+        const existNutObj = snapExistNut && snapExistNut.exists() ? (snapExistNut.val() || {}) : {};
+        const isDupNut = Object.values(existNutObj).some(item => {
+          if (!item || typeof item !== "object") return false;
+          return nut_normalisasiNama(item.namaSantri) === nut_normalisasiNama(nut_pendingPayload.namaSantri)
+            && nut_normalisasiNama(item.kategori) === nut_normalisasiNama(nut_pendingPayload.kategori)
+            && nut_normalisasiNama(item.semester) === nut_normalisasiNama(nut_pendingPayload.semester)
+            && nut_normalisasiNama(item.jumlahJuz) === nut_normalisasiNama(nut_pendingPayload.jumlahJuz)
+            && nut_normalisasiNama(item.tanggal) === nut_normalisasiNama(nut_pendingPayload.tanggal);
+        });
+        if (isDupNut) {
+          window.nut_tutupModal();
+          Swal.fire({
+            icon: "warning",
+            title: "Input Ditolak!",
+            html: `Nilai ujian tahfizh untuk <b>${nut_pendingPayload.namaSantri}</b> (${nut_pendingPayload.kategori} • ${nut_pendingPayload.jumlahJuz} Juz • Semester ${nut_pendingPayload.semester} • ${nut_pendingPayload.tanggal}) <b>sudah pernah diinput sebelumnya</b>.`,
+            confirmButtonColor: "#008080"
+          });
+          return;
+        }
         await push(ref(dbUjianTahfizh, "nilai_ujian_tahfizh"), nut_pendingPayload);
         window.nut_tutupModal();
         hutLoadedOnce = false;
@@ -21645,7 +21718,9 @@ ${bodyHtml}
             kategori: String(node.kategori || "-").trim(),
             jumlahJuz: String(node.jumlahJuz ?? node.jumlah_juz ?? "-").trim(),
             semester: String(node.semester || "-").trim(),
+            tahunAjaran: String(node.tahunAjaran ?? node.tahun_ajaran ?? node.tp ?? "2026/2027").trim() || "2026/2027",
             tanggal: String(node.tanggal || "-").trim(),
+            waktu: String(node.waktu ?? node.jam ?? "").trim(),
             nilaiAsli: nilaiAsli,
             nilai30: Math.round(nilaiAsli * 0.3 * 10) / 10,
             penguji: String(node.penguji || "-").trim(),
@@ -21837,6 +21912,256 @@ ${bodyHtml}
           btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> Refresh';
         }
       });
+    };
+
+    window.hutExportExcel = async function() {
+      const dataExport = Array.isArray(hutFilteredData) && hutFilteredData.length ? hutFilteredData : [];
+      if (!dataExport.length) {
+        if (window.Swal) Swal.fire('Info', 'Data hasil ujian tahfizh belum tersedia untuk diekspor.', 'info');
+        return;
+      }
+
+      const now = new Date();
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const stampFile = `${pad2(now.getDate())}${pad2(now.getMonth() + 1)}${now.getFullYear()}_${pad2(now.getHours())}.${pad2(now.getMinutes())}`;
+      const stampDisplay = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()} ${pad2(now.getHours())}.${pad2(now.getMinutes())}`;
+      const fileName = `REKAP NILAI UJIAN TAHFIZH-SEM.1_TP.2026_2027_${stampFile}.xlsx`;
+
+      const selSemVal = (document.getElementById('hutFilterSemester')?.value || '').trim();
+      const semLabel = selSemVal ? selSemVal.toUpperCase() : 'GANJIL';
+      const tpLabel = (dataExport.find(d => d.tahunAjaran && d.tahunAjaran !== '-')?.tahunAjaran) || '2026/2027';
+
+      const formatKelasJk = (item) => {
+        const k = String(item.kelas || '-').trim();
+        const jkRaw = String(item.jk || '').trim().toLowerCase();
+        if (!jkRaw || k.toLowerCase().includes('putra') || k.toLowerCase().includes('putri')) return k;
+        if (jkRaw.startsWith('l') || jkRaw.includes('putra') || jkRaw.includes('ikhwan')) return `${k} Putra`;
+        if (jkRaw.startsWith('p') || jkRaw.includes('putri') || jkRaw.includes('akhwat')) return `${k} Putri`;
+        return k;
+      };
+
+      const formatTanggalJam = (item) => {
+        const tgl = String(item.tanggal || '-').trim();
+        const wkt = String(item.waktu || '').trim();
+        if (!wkt || tgl.includes(':') || tgl.includes(' - ')) return tgl;
+        return `${tgl} - ${wkt}`;
+      };
+
+      const toTitleLite = (s) => {
+        const str = String(s || '-').trim();
+        if (!str || str === '-') return '-';
+        if (str !== str.toUpperCase()) return str;
+        return str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      };
+
+      const btn = document.getElementById('btnExportHut');
+      const oldBtnHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Export...';
+      }
+
+      try {
+        if (typeof ExcelJS === 'undefined') {
+          throw new Error('Library ExcelJS tidak tersedia.');
+        }
+
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'IZY Portal - Ponpes Ibnul Jauzy';
+        wb.created = now;
+
+        const ws = wb.addWorksheet('NILAI TAHFIZH', {
+          views: [{ state: 'frozen', ySplit: 4 }]
+        });
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        const tealHeader = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF008080' } };
+        const whiteFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+        const zebraFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        const bobotFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6FFFA' } };
+        const totalFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFCCFBF1' } };
+        const dupFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFECACA' } };
+
+        // Hitung nama santri duplikat agar 1 baris penuh diberi warna merah
+        const normNamaDup = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const namaCounts = {};
+        dataExport.forEach(item => {
+          const k = normNamaDup(item.namaSantri);
+          if (k) namaCounts[k] = (namaCounts[k] || 0) + 1;
+        });
+
+        // Row 1: Title
+        ws.mergeCells('A1:L1');
+        const r1 = ws.getCell('A1');
+        r1.value = 'REKAPITULASI NILAI HASIL UJIAN TAHFIZH';
+        r1.font = { name: 'Segoe UI', size: 14, bold: true, color: { argb: 'FF006666' } };
+        r1.alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(1).height = 24;
+
+        // Row 2: Subtitle
+        ws.mergeCells('A2:L2');
+        const r2 = ws.getCell('A2');
+        r2.value = `SEMESTER ${semLabel} - TP. ${tpLabel} - KEC. BINJAI - KAB. LANGKAT`;
+        r2.font = { name: 'Segoe UI', size: 11.5, bold: true, color: { argb: 'FF006666' } };
+        r2.alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(2).height = 19;
+
+        // Row 3: Spacer
+        ws.getRow(3).height = 8;
+
+        // Row 4: Table Headers
+        const headers = [
+          'NO',
+          'NAMA SANTRI',
+          'KELAS',
+          'KATEGORI',
+          'JUMLAH\nJUZ',
+          'SEMESTER',
+          'TAHUN\nAJARAN',
+          'TANGGAL/JAM',
+          'NILAI\nASLI',
+          'NILAI\n(30%)',
+          'PENGUJI',
+          'CATATAN / KETERANGAN'
+        ];
+        const hRow = ws.getRow(4);
+        hRow.height = 30;
+        headers.forEach((h, idx) => {
+          const cell = hRow.getCell(idx + 1);
+          cell.value = h;
+          cell.font = { name: 'Segoe UI', size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = tealHeader;
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        // Data rows
+        let sumAsli = 0;
+        let sum30 = 0;
+        dataExport.forEach((item, idx) => {
+          const r = ws.getRow(5 + idx);
+          const nilaiAsli = Number(item.nilaiAsli) || 0;
+          const nilai30 = Number(item.nilai30) || 0;
+          sumAsli += nilaiAsli;
+          sum30 += nilai30;
+
+          const catatan = (item.catatan && String(item.catatan).trim()) ? String(item.catatan).trim() : '-';
+          const rowVals = [
+            idx + 1,
+            toTitleLite(item.namaSantri),
+            formatKelasJk(item),
+            item.kategori || '-',
+            item.jumlahJuz || '-',
+            item.semester || '-',
+            item.tahunAjaran || tpLabel,
+            formatTanggalJam(item),
+            nilaiAsli,
+            nilai30,
+            item.penguji || '-',
+            catatan
+          ];
+
+          const isLongNote = catatan.length > 48 || catatan.includes('\n');
+          r.height = isLongNote ? 30 : (catatan.length > 32 ? 22 : 17);
+
+          const isDupName = (namaCounts[normNamaDup(item.namaSantri)] || 0) > 1;
+          rowVals.forEach((v, cIdx) => {
+            const cell = r.getCell(cIdx + 1);
+            cell.value = v;
+            cell.border = thinBorder;
+            cell.fill = isDupName ? dupFill : ((cIdx === 9) ? bobotFill : (idx % 2 === 1 ? zebraFill : whiteFill));
+            cell.font = {
+              name: 'Segoe UI',
+              size: 9,
+              bold: cIdx === 8 || cIdx === 9 || (isDupName && cIdx === 1),
+              color: { argb: isDupName ? 'FF991B1B' : (cIdx === 9 ? 'FF006666' : 'FF0F172A') }
+            };
+            const isLeft = (cIdx === 1 || cIdx === 10 || cIdx === 11);
+            cell.alignment = {
+              horizontal: isLeft ? 'left' : 'center',
+              vertical: 'middle',
+              wrapText: cIdx === 10 || cIdx === 11
+            };
+            if (cIdx === 9) cell.numFmt = '0.0';
+          });
+        });
+
+        // Summary / Average Row
+        const avgRowNum = 5 + dataExport.length;
+        const avgRow = ws.getRow(avgRowNum);
+        avgRow.height = 22;
+        ws.mergeCells(avgRowNum, 1, avgRowNum, 8);
+        const avgLabel = avgRow.getCell(1);
+        avgLabel.value = `RATA-RATA KESELURUHAN (${dataExport.length} DATA)`;
+        avgRow.getCell(9).value = Number((sumAsli / dataExport.length).toFixed(1));
+        avgRow.getCell(10).value = Number((sum30 / dataExport.length).toFixed(1));
+        ws.mergeCells(avgRowNum, 11, avgRowNum, 12);
+        avgRow.getCell(11).value = `Dicetak: ${stampDisplay}`;
+        for (let c = 1; c <= 12; c++) {
+          const cell = avgRow.getCell(c);
+          cell.fill = totalFill;
+          cell.border = thinBorder;
+          cell.font = { name: 'Segoe UI', size: 9, bold: true, color: { argb: 'FF0F172A' } };
+          cell.alignment = { horizontal: c === 11 ? 'right' : 'center', vertical: 'middle' };
+        }
+        avgRow.getCell(9).numFmt = '0.0';
+        avgRow.getCell(10).numFmt = '0.0';
+
+        // Column widths matching reference
+        ws.getColumn(1).width = 5;
+        ws.getColumn(2).width = 29;
+        ws.getColumn(3).width = 10;
+        ws.getColumn(4).width = 10.5;
+        ws.getColumn(5).width = 9.5;
+        ws.getColumn(6).width = 10.5;
+        ws.getColumn(7).width = 11.5;
+        ws.getColumn(8).width = 17.5;
+        ws.getColumn(9).width = 9.5;
+        ws.getColumn(10).width = 10.5;
+        ws.getColumn(11).width = 22;
+        ws.getColumn(12).width = 34;
+
+        // A4 Landscape print setup (ready to print & bind)
+        ws.pageSetup = {
+          paperSize: 9, // A4
+          orientation: 'landscape',
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+          horizontalCentered: true,
+          printTitlesRow: '1:4',
+          margins: { left: 0.55, right: 0.35, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 }
+        };
+        ws.headerFooter.oddFooter = '&LIZY Portal - Ponpes Ibnul Jauzy&CHalaman &P dari &N&R' + stampDisplay;
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        if (typeof saveAs === 'function') {
+          saveAs(blob, fileName);
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+      } catch (err) {
+        console.error('Export Hasil Ujian Tahfizh error:', err);
+        if (window.Swal) Swal.fire('Gagal Export', err.message || 'Terjadi kesalahan saat membuat file Excel.', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = oldBtnHtml || '<i class="fa-solid fa-file-excel"></i> Export Excel';
+        }
+      }
     };
 
 
