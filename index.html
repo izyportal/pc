@@ -9531,8 +9531,180 @@
   <!-- FIREBASE ENGINE (SEMUA MODUL TERPADU)      -->
   <!-- ========================================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, push, set, get, onValue, query, orderByChild, limitToLast, off, remove, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    // ============================================================
+    // MODULAR FIREBASE PROXY ADAPTER (mengganti SDK v10.12.0 agar
+    // databaseURL "https://__izy_proxy__/<alias>" tidak memicu fatal
+    // "Cannot parse Firebase url" dan semua operasi lewat Worker Proxy)
+    // ============================================================
+    const _izyModListeners = new Map();
+    function _izyNormPath(p) { return String(p || "").replace(/^\/+|\/+$/g, ""); }
+    function _izyJoinPath(a, b) {
+      const p1 = _izyNormPath(a), p2 = _izyNormPath(b);
+      return !p1 ? p2 : (!p2 ? p1 : p1 + "/" + p2);
+    }
+    function _izyParentPath(p) {
+      const np = _izyNormPath(p);
+      const i = np.lastIndexOf("/");
+      return i === -1 ? "" : np.slice(0, i);
+    }
+    function _izyLastKey(p) {
+      const np = _izyNormPath(p);
+      if (!np) return null;
+      const parts = np.split("/");
+      return parts[parts.length - 1];
+    }
+    function _izyExtractAlias(urlOrAlias) {
+      const m = String(urlOrAlias || "").match(/^https:\/\/__izy_proxy__\/([a-z0-9_]+)\/?/i);
+      return m ? m[1] : (String(urlOrAlias || "") || "biodata");
+    }
+    function _izyGenPushKey() {
+      const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+      let r = "";
+      for (let i = 0; i < 10; i++) r += chars[Math.floor(Math.random() * chars.length)];
+      return "-P" + Date.now().toString(36) + r;
+    }
+    function _izyNotifyMod(alias, path) {
+      const np = _izyNormPath(path);
+      [alias + ":" + np, alias + ":" + _izyParentPath(np)].forEach(k => {
+        const setFn = _izyModListeners.get(k);
+        if (setFn) setFn.forEach(fn => { try { fn(); } catch (_) {} });
+      });
+    }
+    function _izyMakeModSnap(val, key, dbAlias, path) {
+      const safeVal = (val === undefined) ? null : val;
+      return {
+        key: key !== undefined ? key : _izyLastKey(path),
+        val: () => safeVal,
+        exists: () => safeVal !== null && safeVal !== undefined,
+        hasChild: (k) => !!(safeVal && typeof safeVal === "object" && Object.prototype.hasOwnProperty.call(safeVal, k)),
+        numChildren: () => (safeVal && typeof safeVal === "object") ? Object.keys(safeVal).length : 0,
+        forEach: (cb) => {
+          if (!safeVal || typeof safeVal !== "object") return false;
+          for (const k of Object.keys(safeVal)) {
+            if (cb(_izyMakeModSnap(safeVal[k], k, dbAlias, _izyJoinPath(path, k)))) return true;
+          }
+          return false;
+        },
+        child: (sub) => {
+          const parts = _izyNormPath(sub).split("/").filter(Boolean);
+          let cur = safeVal;
+          for (const p of parts) {
+            if (cur && typeof cur === "object" && Object.prototype.hasOwnProperty.call(cur, p)) cur = cur[p];
+            else { cur = null; break; }
+          }
+          return _izyMakeModSnap(cur, _izyLastKey(sub), dbAlias, _izyJoinPath(path, sub));
+        },
+        toJSON: () => safeVal
+      };
+    }
+    async function _izyCallWorkerMod(alias, action, path, data, q) {
+      if (typeof window.__izyProxyCallWorker === "function") {
+        return await window.__izyProxyCallWorker(alias, action, _izyNormPath(path), data, q);
+      }
+      const payload = { db: alias, action, path: _izyNormPath(path) };
+      if (data !== undefined) payload.data = data;
+      if (q && Object.keys(q).length) payload.query = q;
+      const res = await fetch("https://proxy-biodata-jurnal.nurwalad88.workers.dev/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.status === "gagal") throw new Error(json.pesan || ("Worker HTTP " + res.status));
+      return json;
+    }
+    function initializeApp(config, name) {
+      return {
+        name: name || "[DEFAULT]",
+        options: config ? { ...config } : {},
+        _izyAlias: _izyExtractAlias(config && config.databaseURL)
+      };
+    }
+    function getDatabase(app) {
+      return {
+        app,
+        _izyAlias: (app && app._izyAlias) ? app._izyAlias : _izyExtractAlias(app && app.options && app.options.databaseURL)
+      };
+    }
+    function ref(dbOrRef, path) {
+      const alias = (dbOrRef && dbOrRef._izyAlias) || "biodata";
+      const basePath = (dbOrRef && dbOrRef._izyPath) || "";
+      const fullPath = _izyJoinPath(basePath, path || "");
+      return {
+        _izyAlias: alias,
+        _izyPath: fullPath,
+        _izyQuery: (dbOrRef && dbOrRef._izyQuery) ? { ...dbOrRef._izyQuery } : {},
+        key: _izyLastKey(fullPath),
+        path: fullPath
+      };
+    }
+    function orderByChild(field) {
+      return { _izyConstraint: "orderBy", value: field };
+    }
+    function limitToLast(n) {
+      return { _izyConstraint: "limitToLast", value: Number(n) };
+    }
+    function query(r, ...constraints) {
+      const q = (r && r._izyQuery) ? { ...r._izyQuery } : {};
+      constraints.forEach(c => {
+        if (c && c._izyConstraint) q[c._izyConstraint] = c.value;
+      });
+      return { ...r, _izyQuery: q };
+    }
+    async function get(r) {
+      const json = await _izyCallWorkerMod(r._izyAlias, "get", r._izyPath, undefined, r._izyQuery);
+      return _izyMakeModSnap(json.data, _izyLastKey(r._izyPath), r._izyAlias, r._izyPath);
+    }
+    function onValue(r, cb, errCb) {
+      const run = () => get(r)
+        .then(snap => { try { cb(snap); } catch (e) { console.error("onValue cb error:", e); } })
+        .catch(e => { if (typeof errCb === "function") errCb(e); else console.warn("onValue proxy warn:", r._izyAlias, r._izyPath, e.message); });
+      run();
+      const k = r._izyAlias + ":" + _izyNormPath(r._izyPath);
+      if (!_izyModListeners.has(k)) _izyModListeners.set(k, new Set());
+      _izyModListeners.get(k).add(run);
+      const unsub = () => {
+        const s = _izyModListeners.get(k);
+        if (s) { s.delete(run); if (s.size === 0) _izyModListeners.delete(k); }
+      };
+      if (typeof cb === "function") cb._izyModUnsub = unsub;
+      return unsub;
+    }
+    function off(r, _ev, cb) {
+      if (cb && typeof cb._izyModUnsub === "function") cb._izyModUnsub();
+      else if (r) _izyModListeners.delete(r._izyAlias + ":" + _izyNormPath(r._izyPath));
+    }
+    async function set(r, val) {
+      await _izyCallWorkerMod(r._izyAlias, "set", r._izyPath, val);
+      _izyNotifyMod(r._izyAlias, r._izyPath);
+    }
+    async function update(r, val) {
+      await _izyCallWorkerMod(r._izyAlias, "update", r._izyPath, val);
+      _izyNotifyMod(r._izyAlias, r._izyPath);
+    }
+    async function remove(r) {
+      await _izyCallWorkerMod(r._izyAlias, "remove", r._izyPath);
+      _izyNotifyMod(r._izyAlias, r._izyPath);
+    }
+    function push(r, val) {
+      const tempKey = _izyGenPushKey();
+      const childRef = ref(r, tempKey);
+      const p = (val !== undefined)
+        ? _izyCallWorkerMod(r._izyAlias, "push", r._izyPath, val).then(res => {
+            const actualKey = (res && res.name) ? res.name : tempKey;
+            _izyNotifyMod(r._izyAlias, r._izyPath);
+            return ref(r, actualKey);
+          })
+        : Promise.resolve(childRef);
+      return Object.assign(childRef, {
+        then: (onF, onR) => p.then(onF, onR),
+        catch: (onR) => p.catch(onR),
+        finally: (onF) => p.finally(onF)
+      });
+    }
+    function serverTimestamp() {
+      return { ".sv": "timestamp" };
+    }
 
     // ============================================================
     // WORKER PROXY (dbBiodata & dbJurnal -> Firebase RTDB)
