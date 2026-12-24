@@ -2527,6 +2527,11 @@
             <i class="fa-solid fa-images text-cyan-600"></i>
             <span>Galeri</span>
           </button>
+          <button type="button" id="tabBtnControl" onclick="bukaMenuControl()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-[11px] font-extrabold uppercase tracking-wider transition cursor-pointer shadow-sm" title="Khusus Ust. Rahmat &amp; Ust. Sabta">
+            <i class="fa-solid fa-sliders text-rose-600"></i>
+            <span>CTRL</span>
+            <i id="tabBtnControlLock" class="fa-solid fa-lock text-[9px] text-rose-500"></i>
+          </button>
         </div>
 
         <!-- Viewer Counter Pill (Pojok Kanan Atas) -->
@@ -5666,6 +5671,63 @@
               <p id="galeriLbCaption" class="text-xs text-slate-200 font-medium"></p>
             </div>
           </div>
+
+<!-- ========================================== -->
+          <!-- PANEL: CONTROL PENUTUPAN INPUTAN GURU      -->
+          <!-- ========================================== -->
+          <section id="panelControlInput" class="w-full hidden animate-[fadeIn_0.3s_ease-in-out]">
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+              <div class="bg-gradient-to-r from-rose-900 via-rose-800 to-teal-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center">
+                    <i class="fa-solid fa-sliders text-amber-300 text-base"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider leading-tight">Control Penutupan Inputan Guru</h2>
+                    <p class="text-[11px] text-rose-100">Khusus Ust. Rahmat Saleh Siregar, S.Sos. &amp; Ust. Sabta Bukhari Muslim, S.Pd.I.</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span id="ctrlAdminActiveBadge" class="text-[10px] font-bold bg-white/15 border border-white/20 px-2.5 py-1 rounded-full">
+                    <i class="fa-solid fa-user-shield text-amber-300 mr-1"></i>Admin Aktif
+                  </span>
+                  <button type="button" onclick="muatPengaturanControlInput(true)" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold uppercase tracking-wider transition cursor-pointer">
+                    <i class="fa-solid fa-rotate mr-1"></i>Refresh
+                  </button>
+                  <button type="button" onclick="kunciMenuControl()" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-[10px] font-extrabold uppercase tracking-wider transition cursor-pointer">
+                    <i class="fa-solid fa-lock mr-1"></i>Kunci
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                  <p class="text-[11px] text-slate-600">
+                    Saat status <b>DITUTUP</b>, guru yang menekan tombol simpan akan melihat pesan:
+                    <span class="font-bold text-rose-700">"Mohon Maaf, Untuk Inputan Sementara Ditutup. Terima kasih."</span>
+                    Jika batas tanggal diisi, inputan akan otomatis terbuka kembali setelah melewati waktu tersebut (WIB).
+                  </p>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="ctrlSetSemua(true)" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold uppercase tracking-wider cursor-pointer transition">
+                      <i class="fa-solid fa-ban mr-1"></i>Tutup Semua
+                    </button>
+                    <button type="button" onclick="ctrlSetSemua(false)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider cursor-pointer transition">
+                      <i class="fa-solid fa-check mr-1"></i>Buka Semua
+                    </button>
+                  </div>
+                </div>
+
+                <div id="ctrlInputListWrap" class="grid grid-cols-1 gap-2.5"></div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                  <span id="ctrlLastUpdatedText" class="text-[11px] text-slate-500">Memuat status dari server...</span>
+                  <button type="button" id="btnSimpanControlInput" onclick="simpanPengaturanControlInput()" class="px-5 py-2 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-xs font-extrabold uppercase tracking-wider shadow transition cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Control
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
 
 <!-- 12C. PANEL: ROSTER & MAPEL KBM             -->
           <!-- ========================================== -->
@@ -9178,7 +9240,7 @@
       const panels = [
         'panelBeranda', 'panelInputSoal', 'panelDaftarSoal', 'panelCekBankSoal', 'panelSettingSoal',
         'panelSetoran', 'panelInputKbm', 'panelNilaiKbm', 'panelNilaiLintasMinat', 'panelNilaiLisan', 'panelAbsenKbm', 'panelAbsenKst', 'panelAdab',
-        'panelRekapKbm', 'panelRekapTahfizh', 'panelRekapNilai', 'panelRekapAbsenKbm', 'panelRekapAdab', 'panelRekapKinerja', 'panelCekInputNilai', 'panelCekJurnal', 'panelRekapPrestasi', 'panelProfilData', 'panelRosterMapel', 'panelRankingKelas', 'panelKlasemenAdab', 'panelRekapTasmi', 'panelInputTasmi', 'panelNilaiUjianTahfizh', 'panelCapaianTahfizh', 'panelBelumSetoran', 'panelHasilUjianTahfizh', 'panelDownload', 'panelInbox', 'panelUjian', 'panelKontrolUjian', 'panelKaldik', 'panelDaftar', 'panelGaleri', 'panelNilaiRataAkademik', 'panelCetakRapor', 'panelInputAmalYaumi', 'panelPengembanganDiri', 'panelRekapAmalYaumi', 'panelInputKeuangan', 'panelSaldoKeuangan', 'panelTunggakanSpp', 'panelTunggakanPangkal', 'panelTunggakanDaftar', 'panelKasMasuk', 'panelKasKeluar', 'panelGajiStaf', 'panelKontrolKeringanan'
+        'panelRekapKbm', 'panelRekapTahfizh', 'panelRekapNilai', 'panelRekapAbsenKbm', 'panelRekapAdab', 'panelRekapKinerja', 'panelCekInputNilai', 'panelCekJurnal', 'panelRekapPrestasi', 'panelProfilData', 'panelRosterMapel', 'panelRankingKelas', 'panelKlasemenAdab', 'panelRekapTasmi', 'panelInputTasmi', 'panelNilaiUjianTahfizh', 'panelCapaianTahfizh', 'panelBelumSetoran', 'panelHasilUjianTahfizh', 'panelDownload', 'panelInbox', 'panelUjian', 'panelKontrolUjian', 'panelKaldik', 'panelDaftar', 'panelGaleri', 'panelControlInput', 'panelNilaiRataAkademik', 'panelCetakRapor', 'panelInputAmalYaumi', 'panelPengembanganDiri', 'panelRekapAmalYaumi', 'panelInputKeuangan', 'panelSaldoKeuangan', 'panelTunggakanSpp', 'panelTunggakanPangkal', 'panelTunggakanDaftar', 'panelKasMasuk', 'panelKasKeluar', 'panelGajiStaf', 'panelKontrolKeringanan'
       ];
       panels.forEach(p => {
         const el = document.getElementById(p);
@@ -9213,6 +9275,11 @@
       if (btnGaleriReset) {
         btnGaleriReset.classList.remove('bg-cyan-700', 'text-white', 'border-cyan-700');
         btnGaleriReset.classList.add('bg-cyan-50', 'text-cyan-900', 'border-cyan-200');
+      }
+      const btnControlReset = document.getElementById('tabBtnControl');
+      if (btnControlReset) {
+        btnControlReset.classList.remove('bg-rose-700', 'text-white', 'border-rose-700');
+        btnControlReset.classList.add('bg-rose-50', 'text-rose-900', 'border-rose-200');
       }
 
       if (window.innerWidth <= 1024 && typeof window.izyToggleSidebar === 'function') {
@@ -9378,6 +9445,19 @@
         document.getElementById('panelDaftar').classList.remove('hidden');
         document.getElementById('tabBtnDaftar').classList.add('active');
         if (typeof window.muatDaftarSantriBaru === 'function') window.muatDaftarSantriBaru();
+      } else if (menu === 'controlInput') {
+        if (!window._controlUnlocked) {
+          if (typeof window.bukaMenuControl === 'function') window.bukaMenuControl();
+          return;
+        }
+        const pnlCtrl = document.getElementById('panelControlInput');
+        if (pnlCtrl) pnlCtrl.classList.remove('hidden');
+        const btnCtrl = document.getElementById('tabBtnControl');
+        if (btnCtrl) {
+          btnCtrl.classList.remove('bg-rose-50', 'text-rose-900', 'border-rose-200');
+          btnCtrl.classList.add('bg-rose-700', 'text-white', 'border-rose-700');
+        }
+        if (typeof window.muatPengaturanControlInput === 'function') window.muatPengaturanControlInput(true);
       } else if (menu === 'galeri') {
         document.getElementById('panelGaleri').classList.remove('hidden');
         const btnGal = document.getElementById('tabBtnGaleri');
@@ -12451,6 +12531,7 @@ ${bodyHtml}
 
     document.getElementById('kbmForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('jurnal_kbm')) return;
       const btnSimpan = document.getElementById('btnSimpanKbm');
       if (btnSimpan.disabled) {
         Swal.fire('Waktu Input Ditutup', 'Input jurnal hanya dapat dilakukan pada Senin-Sabtu pukul 08:00 - 22:59 WIB.', 'warning');
@@ -12586,7 +12667,8 @@ ${bodyHtml}
       if(i === 1) tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400 font-medium">Tidak ada santri di kelas ini</td></tr>`;
     };
 
-    window.mintaPasswordGuruNilai = function() {
+    window.mintaPasswordGuruNilai = async function() {
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('nilai_kbm')) return;
       const mpl = document.getElementById('nilaiMapel').value;
       const namaGuru = document.getElementById('nilaiGuru').value;
       const klsRaw = document.getElementById('nilaiFilterKelas').value; 
@@ -13156,6 +13238,7 @@ ${bodyHtml}
     };
 
     window.lmSimpanNilai = async function() {
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('nilai_lintas_minat')) return;
       const kls = document.getElementById('lmFilterKelas')?.value || '';
       const gen = document.getElementById('lmFilterJK')?.value || '';
       if (!kls || !gen) {
@@ -13495,6 +13578,7 @@ ${bodyHtml}
     };
 
     window.nlSimpanNilai = async function() {
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('nilai_lisan')) return;
       const kls = document.getElementById('nlFilterKelas')?.value || '';
       const gen = document.getElementById('nlFilterJK')?.value || '';
       const mpl = document.getElementById('nlMapel')?.value || '';
@@ -14119,7 +14203,8 @@ ${bodyHtml}
     };
 
     let pendingKbmAbsenGuru = "";
-    window.mintaPasswordGuruKbmAbsen = function() {
+    window.mintaPasswordGuruKbmAbsen = async function() {
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('absensi_kbm')) return;
       const tgl = document.getElementById('kbmAbsenTanggal').value;
       const mapel = document.getElementById('kbmAbsenMapel').value;
       const namaGuru = document.getElementById('kbmAbsenGuru').value;
@@ -26814,7 +26899,266 @@ let inboxSesiAktifNamaID = "";
         if (loadingEl) loadingEl.innerHTML = `<span class="text-rose-600">Gagal memuat data: ${err.message}</span>`;
       }
     };
-</script>
+
+    // ============================================================
+    // MENU CONTROL PENUTUPAN INPUTAN GURU
+    // Hanya dapat diakses Ust. Rahmat Saleh Siregar, S.Sos. & Ust. Sabta Bukhari Muslim, S.Pd.I.
+    // Disimpan di Firebase: biodata/pengaturan_control_input
+    // ============================================================
+    const CTRL_ALLOWED_ADMINS = [
+      'Ust. Rahmat Saleh Siregar, S.Sos.',
+      'Ust. Sabta Bukhari Muslim, S.Pd.I.'
+    ];
+    const CTRL_CACHE_KEY = 'izy_control_input_cache_v1';
+    const CTRL_ITEMS = [
+      { key: 'jurnal_kbm', label: 'Jurnal Guru KBM', desc: 'Form input catatan & agenda mengajar guru', icon: 'fa-chalkboard-user' },
+      { key: 'nilai_kbm', label: 'Nilai KBM Santri', desc: 'Form input nilai tugas/UH/PTS/PAS santri', icon: 'fa-star-half-stroke' },
+      { key: 'nilai_lintas_minat', label: 'Nilai Lintas Minat', desc: 'Form input nilai lintas minat kelas 10–12', icon: 'fa-sliders' },
+      { key: 'nilai_lisan', label: 'Nilai Lisan Semester', desc: 'Form input nilai ujian lisan semester', icon: 'fa-microphone-lines' },
+      { key: 'absensi_kbm', label: 'Absensi KBM', desc: 'Form input presensi/ketidakhadiran KBM santri', icon: 'fa-user-check' }
+    ];
+
+    window._controlUnlocked = false;
+    window._controlAdminName = '';
+    window._controlInputConfig = {};
+    try {
+      const cachedCtrl = JSON.parse(localStorage.getItem(CTRL_CACHE_KEY) || '{}');
+      if (cachedCtrl && typeof cachedCtrl === 'object') window._controlInputConfig = cachedCtrl;
+    } catch (e) {}
+
+    function ctrlFormatUntilWib(untilStr) {
+      if (!untilStr) return 'Tanpa batas waktu (sampai dibuka kembali)';
+      const m = String(untilStr).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+      if (!m) return String(untilStr);
+      return `${m[3]}/${m[2]}/${m[1]} pukul ${m[4]}:${m[5]} WIB`;
+    }
+
+    function ctrlIsItemLocked(cfgObj) {
+      if (!cfgObj || !cfgObj.closed) return false;
+      if (cfgObj.until) {
+        const untilIso = String(cfgObj.until).length === 16 ? `${cfgObj.until}:00+07:00` : String(cfgObj.until);
+        const untilMs = Date.parse(untilIso);
+        if (!Number.isNaN(untilMs) && Date.now() > untilMs) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    window.muatPengaturanControlInput = async function(renderUI = false) {
+      try {
+        const snap = await apiGet('biodata', 'pengaturan_control_input');
+        const data = snap && typeof snap.val === 'function' ? snap.val() : null;
+        if (data && typeof data === 'object') {
+          window._controlInputConfig = data;
+          try { localStorage.setItem(CTRL_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+        } else {
+          window._controlInputConfig = {};
+        }
+      } catch (err) {
+        console.warn('Gagal memuat pengaturan_control_input:', err);
+      }
+      if (renderUI) window.renderControlInputUI();
+      return window._controlInputConfig;
+    };
+
+    window.cekDanBlokirInputControl = async function(itemKey) {
+      await window.muatPengaturanControlInput(false);
+      const root = window._controlInputConfig || {};
+      const itemCfg = root[itemKey];
+      if (ctrlIsItemLocked(itemCfg)) {
+        const infoBatas = itemCfg.until ? `<div style="margin-top:8px;font-size:12px;color:#64748b;">Ditutup sampai: <b>${ctrlFormatUntilWib(itemCfg.until)}</b></div>` : '';
+        if (window.Swal) {
+          await Swal.fire({
+            icon: 'warning',
+            title: 'Inputan Ditutup',
+            html: `<div style="font-size:14px;font-weight:700;color:#be123c;">Mohon Maaf, Untuk Inputan Sementara Ditutup. Terima kasih.</div>${infoBatas}`,
+            confirmButtonColor: '#008080'
+          });
+        } else {
+          alert('Mohon Maaf, Untuk Inputan Sementara Ditutup. Terima kasih.');
+        }
+        return true;
+      }
+      return false;
+    };
+
+    window.renderControlInputUI = function() {
+      const wrap = document.getElementById('ctrlInputListWrap');
+      if (!wrap) return;
+      const root = window._controlInputConfig || {};
+      const badge = document.getElementById('ctrlAdminActiveBadge');
+      if (badge) {
+        badge.innerHTML = `<i class="fa-solid fa-user-shield text-amber-300 mr-1"></i>${window._controlAdminName || 'Admin Aktif'}`;
+      }
+      const lastEl = document.getElementById('ctrlLastUpdatedText');
+      if (lastEl) {
+        if (root._updatedAt) {
+          lastEl.textContent = `Terakhir disimpan oleh ${root._updatedBy || 'Admin'} pada ${root._updatedAt}`;
+        } else {
+          lastEl.textContent = 'Belum ada pengaturan tersimpan (semua inputan saat ini DIBUKA).';
+        }
+      }
+
+      wrap.innerHTML = CTRL_ITEMS.map(it => {
+        const c = root[it.key] || {};
+        const isClosed = ctrlIsItemLocked(c);
+        const checkedAttr = c.closed ? 'checked' : '';
+        const untilVal = c.until || '';
+        const statusBadge = isClosed
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200"><i class="fa-solid fa-lock mr-1"></i>DITUTUP</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-lock-open mr-1"></i>DIBUKA</span>`;
+        return `
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-xl border ${isClosed ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-white'}">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-lg ${isClosed ? 'bg-rose-100 text-rose-700' : 'bg-teal-50 text-teal-700'} flex items-center justify-center shrink-0">
+                <i class="fa-solid ${it.icon}"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-extrabold text-slate-800">${it.label}</span>
+                  ${statusBadge}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${it.desc}</p>
+                ${isClosed ? `<p class="text-[10px] font-semibold text-rose-600 mt-0.5">Sampai: ${ctrlFormatUntilWib(c.until)}</p>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                <input type="checkbox" id="ctrl_closed_${it.key}" ${checkedAttr} class="w-4 h-4 accent-rose-600 cursor-pointer" />
+                <span class="text-[11px] font-bold text-slate-700">Tutup Input</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold text-slate-500 uppercase">s.d.</span>
+                <input type="datetime-local" id="ctrl_until_${it.key}" value="${untilVal}" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-slate-700 outline-none focus:border-teal-600" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.ctrlSetSemua = function(closedState) {
+      CTRL_ITEMS.forEach(it => {
+        const chk = document.getElementById(`ctrl_closed_${it.key}`);
+        if (chk) chk.checked = !!closedState;
+      });
+    };
+
+    window.simpanPengaturanControlInput = async function() {
+      if (!window._controlUnlocked) {
+        return window.bukaMenuControl();
+      }
+      const btn = document.getElementById('btnSimpanControlInput');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+      }
+      try {
+        const payload = {
+          _updatedBy: window._controlAdminName || 'Admin',
+          _updatedAt: (typeof formatTimestampWIB === 'function') ? formatTimestampWIB(new Date()) : new Date().toLocaleString('id-ID')
+        };
+        CTRL_ITEMS.forEach(it => {
+          const closed = !!document.getElementById(`ctrl_closed_${it.key}`)?.checked;
+          const until = String(document.getElementById(`ctrl_until_${it.key}`)?.value || '').trim();
+          payload[it.key] = { closed, until };
+        });
+        const res = await apiUpdate('biodata', 'pengaturan_control_input', payload);
+        if (res && res.status === 'gagal') {
+          throw new Error(res.pesan || 'Gagal menyimpan ke server');
+        }
+        window._controlInputConfig = payload;
+        try { localStorage.setItem(CTRL_CACHE_KEY, JSON.stringify(payload)); } catch (e) {}
+        window.renderControlInputUI();
+        if (window.Swal) {
+          Swal.fire({ icon: 'success', title: 'Tersimpan', text: 'Pengaturan Control berhasil diperbarui untuk semua guru.', confirmButtonColor: '#008080', timer: 1800, showConfirmButton: false });
+        }
+      } catch (err) {
+        console.error('simpanPengaturanControlInput error:', err);
+        if (window.Swal) Swal.fire('Gagal Menyimpan', err.message || 'Terjadi kesalahan saat menyimpan.', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Control';
+        }
+      }
+    };
+
+    window.kunciMenuControl = function() {
+      window._controlUnlocked = false;
+      window._controlAdminName = '';
+      const lockIcon = document.getElementById('tabBtnControlLock');
+      if (lockIcon) {
+        lockIcon.classList.remove('fa-lock-open', 'text-emerald-600');
+        lockIcon.classList.add('fa-lock', 'text-rose-500');
+      }
+      if (typeof pindahMenu === 'function') pindahMenu('beranda');
+    };
+
+    window.bukaMenuControl = async function() {
+      if (window._controlUnlocked) {
+        if (typeof pindahMenu === 'function') pindahMenu('controlInput');
+        return;
+      }
+
+      // Pastikan password staf terbaru sudah tersedia
+      if (!globalPasswordStaf || Object.keys(globalPasswordStaf).length === 0) {
+        try {
+          const snap = await apiGet('biodata', 'password_staf');
+          const pd = snap && typeof snap.val === 'function' ? snap.val() : {};
+          for (const k in pd) {
+            if (pd[k]?.password !== undefined) {
+              const pStr = String(pd[k].password).trim();
+              globalPasswordStaf[k] = pStr;
+              if (pd[k]?.namaAsli) globalPasswordStaf[String(pd[k].namaAsli).trim()] = pStr;
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!window.Swal) return;
+      const result = await Swal.fire({
+        title: 'Otorisasi Keamanan',
+        input: 'password',
+        inputPlaceholder: 'Masukkan password...',
+        inputAttributes: { autocomplete: 'off' },
+        showCancelButton: true,
+        confirmButtonText: 'Masuk',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#0f766e',
+        focusConfirm: false,
+        preConfirm: (pass) => {
+          const pwd = String(pass || '').trim();
+          if (!pwd) {
+            Swal.showValidationMessage('Password wajib diisi!');
+            return false;
+          }
+          const matchedAdmin = CTRL_ALLOWED_ADMINS.find(n => verifyStafPassword(n, pwd));
+          if (!matchedAdmin) {
+            Swal.showValidationMessage('Password salah!');
+            return false;
+          }
+          return { adminName: matchedAdmin };
+        }
+      });
+
+      if (result.isConfirmed && result.value?.adminName) {
+        window._controlUnlocked = true;
+        window._controlAdminName = result.value.adminName;
+        const lockIcon = document.getElementById('tabBtnControlLock');
+        if (lockIcon) {
+          lockIcon.classList.remove('fa-lock', 'text-rose-500');
+          lockIcon.classList.add('fa-lock-open', 'text-emerald-600');
+        }
+        if (typeof pindahMenu === 'function') pindahMenu('controlInput');
+      }
+    };
+
+    // Sinkronisasi awal status control di background
+    setTimeout(() => { window.muatPengaturanControlInput(false); }, 1500);
+
+  </script>
 
   <!-- PROTEKSI AKSES -->
   <script>
@@ -30026,7 +30370,7 @@ let inboxSesiAktifNamaID = "";
 <!-- ========================================== -->
 <script>
 (function() {
-  const WORKER_BENDAHARA_URL = "https://menu-bendahara.nurwalad88.workers.dev";
+  const WORKER_BENDAHARA_URL = "https://proxy-biodata-jurnal.nurwalad88.workers.dev";
   window.WORKER_BENDAHARA_URL = WORKER_BENDAHARA_URL;
 
   let keuSantriLoaded = false;
@@ -30474,7 +30818,7 @@ let inboxSesiAktifNamaID = "";
 <!-- ========================================== -->
 <script>
 (function() {
-  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://menu-bendahara.nurwalad88.workers.dev";
+  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://proxy-biodata-jurnal.nurwalad88.workers.dev";
 
   let jenisList = ["Daftar","Pangkal","SPP","BOS","PIP","Donasi Kelas","Donasi Pondok","Tabungan Santri","Kantin","Qurban","Buffer","Sewa Kaplingan"];
   let dataFinal = {};
@@ -30672,7 +31016,7 @@ let inboxSesiAktifNamaID = "";
 <!-- ========================================== -->
 <script>
 (function() {
-  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://menu-bendahara.nurwalad88.workers.dev";
+  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://proxy-biodata-jurnal.nurwalad88.workers.dev";
   let tsppCacheDaftar = [];
   let tsppLoadedBulan = "";
 
@@ -30866,7 +31210,7 @@ TTD,
 <!-- ========================================== -->
 <script>
 (function() {
-  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://menu-bendahara.nurwalad88.workers.dev";
+  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://proxy-biodata-jurnal.nurwalad88.workers.dev";
 
   function escHtml(str) {
     return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -31355,7 +31699,7 @@ Bendahara IZY`;
 <!-- ========================================== -->
 <script>
 (function() {
-  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://menu-bendahara.nurwalad88.workers.dev";
+  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://proxy-biodata-jurnal.nurwalad88.workers.dev";
   const BULAN_GAJI = ["Jul 2026", "Agu 2026", "Sep 2026", "Okt 2026", "Nov 2026", "Des 2026", "Jan 2027", "Feb 2027", "Mar 2027", "Apr 2027", "Mei 2027", "Jun 2027"];
   let gsDaftar = [];
   let gsLoadedBulan = "";
@@ -31524,7 +31868,7 @@ Bendahara IZY`;
 <!-- ========================================== -->
 <script>
 (function() {
-  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://menu-bendahara.nurwalad88.workers.dev";
+  const WORKER_BENDAHARA_URL = window.WORKER_BENDAHARA_URL || "https://proxy-biodata-jurnal.nurwalad88.workers.dev";
   const STORAGE_KEY = "izy_bendahara_auth";
 
   window._bendaharaUnlocked = false;
