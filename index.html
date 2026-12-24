@@ -4272,6 +4272,9 @@
                   <button type="button" onclick="if (!document.getElementById('sub-menuRekap')?.style.maxHeight || document.getElementById('sub-menuRekap').style.maxHeight === '0px') toggleMenu('menuRekap'); pindahMenu('cekJurnal')" class="bg-white/10 hover:bg-white text-white hover:text-teal-900 px-2.5 py-1 rounded text-[9px] uppercase font-bold tracking-wider transition flex items-center gap-1 cursor-pointer">
                     <i class="fa-solid fa-magnifying-glass"></i> Cek Jurnal KBM
                   </button>
+                  <button type="button" onclick="exportRekapJurnalKbmExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded text-[9px] uppercase font-black tracking-wider transition flex items-center gap-1 shadow-sm cursor-pointer" title="Export Rekap Jurnal KBM ke Excel (A4)">
+                    <i class="fa-solid fa-file-excel"></i> Export Excel
+                  </button>
                 </div>
               </div>
 
@@ -4523,6 +4526,9 @@
                   <span id="rekapAdabTotalBadge" class="bg-white/15 border border-white/20 text-white px-2.5 py-1 rounded text-[9px] font-bold uppercase tracking-wider">
                     0 Catatan
                   </span>
+                  <button type="button" onclick="exportRekapAdabExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded text-[9px] uppercase font-black tracking-wider transition flex items-center gap-1 shadow-sm cursor-pointer" title="Export Rekap Adab Santri ke Excel (A4)">
+                    <i class="fa-solid fa-file-excel"></i> Export Excel
+                  </button>
                   <button type="button" onclick="toggleMenu('menuInput'); pindahMenu('adab')" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded text-[9px] uppercase font-bold tracking-wider transition shadow flex items-center gap-1">
                     <i class="fa-solid fa-plus"></i> Input Adab
                   </button>
@@ -5888,12 +5894,14 @@
                   <h2 class="text-xs font-black tracking-widest uppercase">Rekap Tasmi' Qur'an</h2>
                   <p class="text-[9px] text-teal-100 font-medium">Data tasmi' bacaan santri per tanggal, juz &amp; halaqoh</p>
                 </div>
-                <button type="button" onclick="tasmiExportSemuaPdf()" id="btnTasmiExportSemuaPdf" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:opacity-90 text-white px-3 py-1.5 rounded-lg text-[9px] md:text-[10px] uppercase font-black tracking-wider transition flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer" title="Export semua sertifikat Tasmi' sesuai filter ke 1 file PDF ukuran A4">
-                  <i class="fa-solid fa-file-pdf"></i> Export Semua PDF (A4)
-                </button>
-                <button type="button" onclick="exportTasmiExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10px] uppercase font-black tracking-wider transition flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer" title="Export Rekap Tasmi' Qur'an ke Excel ukuran A4">
-                  <i class="fa-solid fa-file-excel"></i> Export Excel
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="tasmiExportSemuaPdf()" id="btnTasmiExportSemuaPdf" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:opacity-90 text-white px-3 py-1.5 rounded-lg text-[9px] md:text-[10px] uppercase font-black tracking-wider transition flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer" title="Export semua sertifikat Tasmi' sesuai filter ke 1 file PDF ukuran A4">
+                    <i class="fa-solid fa-file-pdf"></i> Export Semua PDF (A4)
+                  </button>
+                  <button type="button" onclick="exportTasmiExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10px] uppercase font-black tracking-wider transition flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer" title="Export Rekap Tasmi' Qur'an ke Excel ukuran A4">
+                    <i class="fa-solid fa-file-excel"></i> Export Excel
+                  </button>
+                </div>
               </div>
 
               <div class="p-4 flex flex-col flex-1 overflow-hidden space-y-3 bg-slate-50/50">
@@ -6427,7 +6435,7 @@
                   <p class="text-[9px] text-teal-100 font-medium">Daftar template unduhan database &amp; fasilitas cetak (tersusun sesuai abjad A–Z)</p>
                 </div>
                 <div class="bg-white/15 px-2.5 py-1 rounded-md text-[9px] font-bold text-white uppercase tracking-wider shadow-sm flex items-center gap-1.5 border border-white/20 shrink-0">
-                  <i class="fa-solid fa-layer-group text-emerald-300 text-xs"></i> 9 Item
+                  <i class="fa-solid fa-layer-group text-emerald-300 text-xs"></i> 7 Item
                 </div>
               </div>
 
@@ -6488,30 +6496,8 @@
                         </td>
                         <td class="py-2.5 px-3 text-center text-slate-400 font-bold">-</td>
                       </tr>
-                      <tr class="hover:bg-teal-50/40 even:bg-slate-50/50 transition">
-                        <td class="py-2.5 px-3 text-center font-bold text-slate-500">5</td>
-                        <td class="py-2.5 px-4 text-left">
-                          <div class="font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2"><i class="fa-solid fa-book-journal-whills text-teal-600 w-4 text-center"></i> Jurnal Guru KBM</div>
-                          <div class="text-[10px] text-slate-500 font-medium pl-6">Print-out tabel silabus dan materi yang diajarkan oleh guru di kelas.</div>
-                        </td>
-                        <td class="py-2.5 px-3 text-center">
-                          <button type="button" onclick="mintaPasswordDownloadKbm('jurnal_kbm')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-lg text-[10px] uppercase tracking-wider transition shadow-sm cursor-pointer"><i class="fa-solid fa-file-excel"></i> Download Excel</button>
-                        </td>
-                        <td class="py-2.5 px-3 text-center text-slate-400 font-bold">-</td>
-                      </tr>
-                      <tr class="hover:bg-teal-50/40 even:bg-slate-50/50 transition">
-                        <td class="py-2.5 px-3 text-center font-bold text-slate-500">6</td>
-                        <td class="py-2.5 px-4 text-left">
-                          <div class="font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2"><i class="fa-solid fa-scale-unbalanced text-teal-600 w-4 text-center"></i> Pelanggaran Adab</div>
-                          <div class="text-[10px] text-slate-500 font-medium pl-6">Cetak rekap rincian jenis hukuman dan poin adab kedisiplinan santri.</div>
-                        </td>
-                        <td class="py-2.5 px-3 text-center">
-                          <button type="button" onclick="mintaPasswordDownloadKbm('pelanggaran_adab')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-lg text-[10px] uppercase tracking-wider transition shadow-sm cursor-pointer"><i class="fa-solid fa-file-excel"></i> Download Excel</button>
-                        </td>
-                        <td class="py-2.5 px-3 text-center text-slate-400 font-bold">-</td>
-                      </tr>
                       <tr class="bg-emerald-50/40 hover:bg-emerald-50/80 transition">
-                        <td class="py-2.5 px-3 text-center font-bold text-emerald-700">8</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-emerald-700">5</td>
                         <td class="py-2.5 px-4 text-left">
                           <div class="font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2">
                             <i class="fa-solid fa-envelope-open-text text-emerald-600 w-4 text-center"></i> Print Amplop
@@ -6525,7 +6511,7 @@
                         </td>
                       </tr>
                       <tr class="hover:bg-teal-50/40 even:bg-slate-50/50 transition">
-                        <td class="py-2.5 px-3 text-center font-bold text-slate-500">7</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-500">6</td>
                         <td class="py-2.5 px-4 text-left">
                           <div class="font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2"><i class="fa-solid fa-file-signature text-teal-600 w-4 text-center"></i> Rapor &amp; Nilai KBM</div>
                           <div class="text-[10px] text-slate-500 font-medium pl-6">Generate halaman cetak nilai akademik PH, PTS, PAS, dan Buku Rapor.</div>
@@ -6536,7 +6522,7 @@
                         <td class="py-2.5 px-3 text-center text-slate-400 font-bold">-</td>
                       </tr>
                       <tr class="bg-amber-50/40 hover:bg-amber-50/80 transition">
-                        <td class="py-2.5 px-3 text-center font-bold text-amber-700">10</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-amber-700">7</td>
                         <td class="py-2.5 px-4 text-left">
                           <div class="font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2">
                             <i class="fa-solid fa-file-circle-question text-amber-600 w-4 text-center"></i> Soal Ujian (Bank Soal)
@@ -14838,7 +14824,28 @@ ${bodyHtml}
           cell.border = border;
         }
 
-        filteredSetoranData.forEach((d, idx) => {
+        const _jenisOrder = (j) => {
+          const s = String(j || '').toLowerCase().replace(/[`'’]/g, '');
+          if (s.includes('ziyadah')) return 1;
+          if (s.includes('muroja')) return 2;
+          if (s.includes('qiro')) return 3;
+          if (s.includes('tahsin')) return 4;
+          if (s.includes('iqro') || s.includes('iqra')) return 5;
+          return 99;
+        };
+        const sortedSetoranRows = [...filteredSetoranData].sort((a, b) => {
+          const oa = _jenisOrder(a.jenisSetoran);
+          const ob = _jenisOrder(b.jenisSetoran);
+          if (oa !== ob) return oa - ob;
+          const na = String(a.namaSantri || '').trim();
+          const nb = String(b.namaSantri || '').trim();
+          const cmpNama = na.localeCompare(nb, 'id-ID');
+          if (cmpNama !== 0) return cmpNama;
+          const ta = (Number(a.tahun) || 0) * 10000 + (bulanKeAngka[a.bulan] || 0) * 100 + (Number(a.tanggal) || 0);
+          const tb = (Number(b.tahun) || 0) * 10000 + (bulanKeAngka[b.bulan] || 0) * 100 + (Number(b.tanggal) || 0);
+          return ta - tb;
+        });
+        sortedSetoranRows.forEach((d, idx) => {
           const row = ws.getRow(4 + idx);
           row.values = [
             idx + 1,
@@ -16601,23 +16608,295 @@ ${bodyHtml}
 
     window.handleFilterKlasemen = function() { window.renderKlasemenAdab(); };
 
-    window.exportKlasemenAdab = function() {
+    window.exportKlasemenAdab = async function() {
       const list = window.hitungKlasemenAdab();
-      if (list.length === 0) { alert('Tidak ada data untuk diekspor.'); return; }
-      const rows = list.map((s, i) => ({
-        "Rank": i + 1,
-        "Nama Santri": s.nama,
-        "Kelas": s.kelas || '-',
-        "Gender": s.jk === 'P' ? 'Putri' : 'Putra',
-        "Poin Adab": s.skor
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      ws['!cols'] = [{ wch: 6 }, { wch: 32 }, { wch: 8 }, { wch: 10 }, { wch: 10 }];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Klasemen_Adab");
-      const today = new Date();
-      const tgl = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
-      XLSX.writeFile(wb, `Klasemen_Adab_${tgl}.xlsx`);
+      if (!list || list.length === 0) {
+        if (window.Swal) Swal.fire('Info', 'Tidak ada data klasemen adab untuk diekspor.', 'info');
+        return;
+      }
+      const now = new Date();
+      const p2 = n => String(n).padStart(2, '0');
+      const stampFile = `${p2(now.getDate())}${p2(now.getMonth() + 1)}${now.getFullYear()}_${p2(now.getHours())}.${p2(now.getMinutes())}`;
+      const stampTxt = `${p2(now.getDate())}/${p2(now.getMonth() + 1)}/${now.getFullYear()} ${p2(now.getHours())}.${p2(now.getMinutes())}`;
+
+      if (typeof ExcelJS === 'undefined') {
+        const rows = list.map((s, i) => ({ "Rank": i + 1, "Nama Santri": s.nama, "Kelas": s.kelas || '-', "Gender": s.jk === 'P' ? 'Putri' : 'Putra', "Poin Adab": s.skor }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wbX = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wbX, ws, "Klasemen Adab");
+        return XLSX.writeFile(wbX, `KLASEMEN ADAB SANTRI-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
+      }
+
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Klasemen Adab', { views: [{ state: 'frozen', ySplit: 3 }] });
+      const border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+      const teal = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF008080' } };
+      const tealMid = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF20B2AA' } };
+      const zebra = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2F1' } };
+      const white = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+      const topFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF9C3' } };
+
+      ws.mergeCells('A1', 'F1');
+      const t = ws.getCell('A1');
+      t.value = 'KLASEMEN ADAB SANTRI (100 - TOTAL PENGURANGAN POIN)';
+      t.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+      t.fill = teal;
+      t.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(1).height = 28;
+
+      ws.mergeCells('A2', 'F2');
+      const sub = ws.getCell('A2');
+      sub.value = `Total ${list.length} Santri | Semester 1 TA 2026/2027 | Dicetak: ${stampTxt}`;
+      sub.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF334155' } };
+      sub.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(2).height = 18;
+
+      const hdr = ws.getRow(3);
+      hdr.values = ['RANK', 'NAMA SANTRI', 'KELAS', 'GENDER', 'POIN ADAB', 'PREDIKAT'];
+      hdr.height = 24;
+      hdr.eachCell(cell => {
+        cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = tealMid;
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.border = border;
+      });
+
+      list.forEach((s, idx) => {
+        const skor = Number(s.skor ?? 100);
+        const pred = skor >= 90 ? 'Sangat Baik' : (skor >= 75 ? 'Baik' : (skor >= 60 ? 'Cukup' : 'Pembinaan'));
+        const isTop3 = idx < 3;
+        const row = ws.getRow(4 + idx);
+        row.values = [idx + 1, s.nama, s.kelas || '-', s.jk === 'P' ? 'Putri' : 'Putra', skor, pred];
+        row.height = 18;
+        row.eachCell((cell, c) => {
+          cell.border = border;
+          cell.fill = isTop3 ? topFill : (idx % 2 === 1 ? zebra : white);
+          cell.font = {
+            name: 'Calibri',
+            size: 10,
+            bold: c === 1 || c === 5 || isTop3,
+            color: { argb: (c === 5 || c === 6) && skor < 60 ? 'FFBE123C' : 'FF0F172A' }
+          };
+          cell.alignment = { horizontal: c === 2 ? 'left' : 'center', vertical: 'middle' };
+        });
+      });
+
+      ws.getColumn(1).width = 8;
+      ws.getColumn(2).width = 38;
+      ws.getColumn(3).width = 10;
+      ws.getColumn(4).width = 12;
+      ws.getColumn(5).width = 13;
+      ws.getColumn(6).width = 16;
+      ws.pageSetup = {
+        paperSize: 9,
+        orientation: 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        horizontalCentered: true,
+        printTitlesRow: '1:3',
+        margins: { left: 0.55, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
+      };
+
+      const buf = await wb.xlsx.writeBuffer();
+      saveAs(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `KLASEMEN ADAB SANTRI-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
+    };
+
+    window.exportRekapAdabExcel = async function() {
+      const source = (typeof rekapAdabFilteredData !== 'undefined' && rekapAdabFilteredData.length)
+        ? rekapAdabFilteredData
+        : ((typeof rekapAdabAllData !== 'undefined') ? rekapAdabAllData : []);
+      if (!source.length) {
+        if (window.Swal) Swal.fire('Info', 'Belum ada data catatan adab untuk diekspor.', 'info');
+        return;
+      }
+      const now = new Date();
+      const p2 = n => String(n).padStart(2, '0');
+      const stampFile = `${p2(now.getDate())}${p2(now.getMonth() + 1)}${now.getFullYear()}_${p2(now.getHours())}.${p2(now.getMinutes())}`;
+      const stampTxt = `${p2(now.getDate())}/${p2(now.getMonth() + 1)}/${now.getFullYear()} ${p2(now.getHours())}.${p2(now.getMinutes())}`;
+
+      if (typeof ExcelJS === 'undefined') {
+        const rows = source.map((d, i) => ({ "No": i + 1, "Tanggal": d.tanggal || '-', "Nama Santri": d.nama || '-', "Kategori": d.kategori || d.jenis || '-', "Keterangan": d.keterangan || d.pelanggaran || '-', "Pengurangan": d.skor || 0, "Nilai Akhir": d.nilaiAkhir ?? '-', "Pelapor": d.pelapor || '-' }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wbX = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wbX, ws, "Rekap Adab");
+        return XLSX.writeFile(wbX, `REKAP ADAB SANTRI-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
+      }
+
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Rekap Adab Santri', { views: [{ state: 'frozen', ySplit: 3 }] });
+      const border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+      const teal = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF008080' } };
+      const tealMid = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF20B2AA' } };
+      const zebra = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2F1' } };
+      const white = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+
+      ws.mergeCells('A1', 'H1');
+      const t = ws.getCell('A1');
+      t.value = 'REKAP NILAI & CATATAN ADAB SANTRI';
+      t.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+      t.fill = teal;
+      t.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(1).height = 28;
+
+      ws.mergeCells('A2', 'H2');
+      const sub = ws.getCell('A2');
+      sub.value = `Total ${source.length} Catatan | Semester 1 TA 2026/2027 | Dicetak: ${stampTxt}`;
+      sub.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF334155' } };
+      sub.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(2).height = 18;
+
+      const hdr = ws.getRow(3);
+      hdr.values = ['NO', 'TANGGAL', 'NAMA SANTRI', 'KATEGORI', 'PELANGGARAN / KETERANGAN', 'POIN (-)', 'NILAI AKHIR', 'PELAPOR'];
+      hdr.height = 24;
+      hdr.eachCell(cell => {
+        cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = tealMid;
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.border = border;
+      });
+
+      const sorted = [...source].sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id-ID'));
+      sorted.forEach((d, idx) => {
+        const row = ws.getRow(4 + idx);
+        row.values = [
+          idx + 1,
+          d.tanggal || '-',
+          d.nama || '-',
+          d.kategori || d.jenis || '-',
+          d.keterangan || d.pelanggaran || d.catatan || '-',
+          Number(d.skor || 0),
+          d.nilaiAkhir ?? '-',
+          d.pelapor || '-'
+        ];
+        row.height = 18;
+        row.eachCell((cell, c) => {
+          cell.border = border;
+          cell.fill = idx % 2 === 1 ? zebra : white;
+          cell.font = { name: 'Calibri', size: 9.5, bold: c === 6 || c === 7, color: { argb: c === 6 ? 'FFBE123C' : 'FF0F172A' } };
+          cell.alignment = { horizontal: [3, 5, 8].includes(c) ? 'left' : 'center', vertical: 'middle', wrapText: c === 5 };
+        });
+      });
+
+      ws.getColumn(1).width = 6;
+      ws.getColumn(2).width = 13;
+      ws.getColumn(3).width = 28;
+      ws.getColumn(4).width = 16;
+      ws.getColumn(5).width = 36;
+      ws.getColumn(6).width = 10;
+      ws.getColumn(7).width = 12;
+      ws.getColumn(8).width = 24;
+      ws.pageSetup = {
+        paperSize: 9,
+        orientation: 'landscape',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        horizontalCentered: true,
+        printTitlesRow: '1:3',
+        margins: { left: 0.45, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
+      };
+
+      const buf = await wb.xlsx.writeBuffer();
+      saveAs(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `REKAP ADAB SANTRI-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
+    };
+
+    window.exportRekapJurnalKbmExcel = async function() {
+      const source = (typeof rekapFilteredData !== 'undefined' && rekapFilteredData.length)
+        ? rekapFilteredData
+        : ((typeof rekapAllData !== 'undefined') ? rekapAllData : []);
+      if (!source.length) {
+        if (window.Swal) Swal.fire('Info', 'Belum ada data Jurnal KBM untuk diekspor.', 'info');
+        return;
+      }
+      const now = new Date();
+      const p2 = n => String(n).padStart(2, '0');
+      const stampFile = `${p2(now.getDate())}${p2(now.getMonth() + 1)}${now.getFullYear()}_${p2(now.getHours())}.${p2(now.getMinutes())}`;
+      const stampTxt = `${p2(now.getDate())}/${p2(now.getMonth() + 1)}/${now.getFullYear()} ${p2(now.getHours())}.${p2(now.getMinutes())}`;
+
+      if (typeof ExcelJS === 'undefined') {
+        const rows = source.map((d, i) => ({ "No": i + 1, "Tanggal": d.tanggal || '-', "Pertemuan Ke": d.pertemuan || d.ke || '-', "Guru": d.guru || '-', "Mapel": d.mapel || '-', "Kelas": d.kelas || '-', "Materi": d.materi || d.catatan || '-' }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wbX = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wbX, ws, "Rekap Jurnal KBM");
+        return XLSX.writeFile(wbX, `REKAP JURNAL KBM-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
+      }
+
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Rekap Jurnal KBM', { views: [{ state: 'frozen', ySplit: 3 }] });
+      const border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+      const teal = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF008080' } };
+      const tealMid = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF20B2AA' } };
+      const zebra = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2F1' } };
+      const white = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+
+      ws.mergeCells('A1', 'H1');
+      const t = ws.getCell('A1');
+      t.value = 'REKAP JURNAL MENGAJAR GURU (KBM)';
+      t.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+      t.fill = teal;
+      t.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(1).height = 28;
+
+      ws.mergeCells('A2', 'H2');
+      const sub = ws.getCell('A2');
+      sub.value = `Total ${source.length} Entri Jurnal | Dicetak: ${stampTxt}`;
+      sub.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF334155' } };
+      sub.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(2).height = 18;
+
+      const hdr = ws.getRow(3);
+      hdr.values = ['NO', 'TANGGAL', 'WAKTU', 'KE-', 'NAMA GURU', 'MAPEL', 'KELAS', 'MATERI / CATATAN'];
+      hdr.height = 24;
+      hdr.eachCell(cell => {
+        cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = tealMid;
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.border = border;
+      });
+
+      source.forEach((d, idx) => {
+        const row = ws.getRow(4 + idx);
+        row.values = [
+          idx + 1,
+          d.tanggal || '-',
+          d.jam || d.waktu || '-',
+          d.pertemuan || d.ke || '-',
+          d.guru || '-',
+          d.mapel || '-',
+          d.kelas || '-',
+          d.materi || d.catatan || d.keterangan || '-'
+        ];
+        row.height = 19;
+        row.eachCell((cell, c) => {
+          cell.border = border;
+          cell.fill = idx % 2 === 1 ? zebra : white;
+          cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF0F172A' } };
+          cell.alignment = { horizontal: [5, 6, 8].includes(c) ? 'left' : 'center', vertical: 'middle', wrapText: c === 8 };
+        });
+      });
+
+      ws.getColumn(1).width = 6;
+      ws.getColumn(2).width = 13;
+      ws.getColumn(3).width = 10;
+      ws.getColumn(4).width = 6;
+      ws.getColumn(5).width = 27;
+      ws.getColumn(6).width = 22;
+      ws.getColumn(7).width = 14;
+      ws.getColumn(8).width = 40;
+      ws.pageSetup = {
+        paperSize: 9,
+        orientation: 'landscape',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        horizontalCentered: true,
+        printTitlesRow: '1:3',
+        margins: { left: 0.45, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
+      };
+
+      const buf = await wb.xlsx.writeBuffer();
+      saveAs(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `REKAP JURNAL KBM-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
     };
 
     // ============================
@@ -22146,9 +22425,9 @@ ${bodyHtml}
             });
           });
 
-          ws.getColumn(1).width = 11;
-          ws.getColumn(2).width = 36;
-          ws.getColumn(3).width = 18;
+          ws.getColumn(1).width = 12;
+          ws.getColumn(2).width = 64;
+          ws.getColumn(3).width = 20;
           ws.pageSetup = {
             paperSize: 9,
             orientation: 'portrait',
@@ -27930,6 +28209,135 @@ let inboxSesiAktifNamaID = "";
       ws2.getColumn(4).width = 10;
       ws2.getColumn(5).width = 16;
       ws2.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: '1:3', margins: { left: 0.45, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 } };
+
+      // Sheet 3: Detail Belum Tuntas (Rincian Surah & Ayat)
+      const ws3 = wb.addWorksheet('Detail Belum Tuntas', { views: [{ state: 'frozen', ySplit: 3 }] });
+      ws3.mergeCells('A1', 'H1');
+      const t3 = ws3.getCell('A1');
+      t3.value = 'DETAIL SURAH BELUM TUNTAS — CAPAIAN BEBAN TAHFIZH SANTRI';
+      t3.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+      t3.fill = teal;
+      t3.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws3.getRow(1).height = 28;
+
+      const belumRows = [];
+      detailRows.filter(d => d.status !== 'TUNTAS').forEach(d => {
+        const keyNama = (typeof listNamaSantriCT !== 'undefined' ? listNamaSantriCT : []).find(n => n.toLowerCase() === String(d.nama || '').toLowerCase().trim());
+        const santriObj = (keyNama && typeof globalDataCT !== 'undefined') ? globalDataCT[keyNama] : null;
+        if (santriObj && typeof kurikulumCT !== 'undefined' && typeof getSurahNumCT === 'function') {
+          const klsNum = parseInt(santriObj.latest?.kelas) || parseInt(d.kelas) || 7;
+          const targetList = (kurikulumCT[klsNum] && kurikulumCT[klsNum][1]) ? kurikulumCT[klsNum][1] : (kurikulumCT['7'] ? kurikulumCT['7'][1] : []);
+          let foundIncomplete = false;
+          targetList.forEach(item => {
+            const tSurahNum = getSurahNumCT(item.nama);
+            const hist = (santriObj.history || []).filter(rec => rec.surahNum === tSurahNum).sort((a, b) => a.ayatMulai - b.ayatMulai);
+            const merged = [];
+            hist.forEach(rec => {
+              if (!merged.length) merged.push({ mulai: rec.ayatMulai, akhir: rec.ayatAkhir });
+              else {
+                const last = merged[merged.length - 1];
+                if (rec.ayatMulai <= last.akhir + 1) last.akhir = Math.max(last.akhir, rec.ayatAkhir);
+                else merged.push({ mulai: rec.ayatMulai, akhir: rec.ayatAkhir });
+              }
+            });
+            const isTercapai = merged.some(m => m.mulai <= item.start && m.akhir >= item.end);
+            if (!isTercapai) {
+              foundIncomplete = true;
+              const sudahStr = merged.length ? merged.map(m => `${m.mulai}-${m.akhir}`).join(', ') : 'Belum ada setoran';
+              const missing = [];
+              let cursor = item.start;
+              merged.forEach(m => {
+                if (m.akhir < cursor) return;
+                if (m.mulai > item.end) return;
+                if (m.mulai > cursor) missing.push(`${cursor}-${Math.min(m.mulai - 1, item.end)}`);
+                cursor = Math.max(cursor, m.akhir + 1);
+              });
+              if (cursor <= item.end) missing.push(`${cursor}-${item.end}`);
+              const ket = hist.length ? `Kurang ayat: ${missing.join(', ') || '-'}` : 'Belum pernah setor surah ini';
+              belumRows.push({
+                ustadz: d.ustadz,
+                nama: d.nama,
+                kelas: d.kelas,
+                surah: item.nama,
+                targetAyat: `${item.start}-${item.end}`,
+                sudahSetor: sudahStr,
+                ket
+              });
+            }
+          });
+          if (!foundIncomplete) {
+            belumRows.push({
+              ustadz: d.ustadz,
+              nama: d.nama,
+              kelas: d.kelas,
+              surah: '-',
+              targetAyat: '-',
+              sudahSetor: santriObj.highest ? `${santriObj.highest.namaSurat} : ${santriObj.highest.ayatAkhir}` : '-',
+              ket: 'Periksa rincian capaian santri'
+            });
+          }
+        } else {
+          belumRows.push({
+            ustadz: d.ustadz,
+            nama: d.nama,
+            kelas: d.kelas,
+            surah: '-',
+            targetAyat: '-',
+            sudahSetor: '-',
+            ket: 'Data detail surah belum tersedia'
+          });
+        }
+      });
+
+      ws3.mergeCells('A2', 'H2');
+      const s3 = ws3.getCell('A2');
+      s3.value = `Total ${totBelum} Santri Belum Tuntas (${belumRows.length} Baris Rincian Surah) | Semester 1 TA 2026/2027 | Dicetak: ${stampTxt}`;
+      s3.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF334155' } };
+      s3.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws3.getRow(2).height = 18;
+
+      const h3 = ws3.getRow(3);
+      h3.values = ['NO', 'NAMA USTADZ', 'NAMA SANTRI', 'KELAS', 'SURAH BELUM TUNTAS', 'TARGET AYAT', 'AYAT SUDAH DISETOR', 'KETERANGAN KEKURANGAN'];
+      h3.height = 28;
+      h3.eachCell(cell => {
+        cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = tealMid;
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.border = border;
+      });
+
+      if (belumRows.length === 0) {
+        ws3.mergeCells('A4', 'H4');
+        const emptyCell = ws3.getCell('A4');
+        emptyCell.value = 'Alhamdulillah, seluruh santri telah TUNTAS.';
+        emptyCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF166534' } };
+        emptyCell.fill = greenFill;
+        emptyCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        emptyCell.border = border;
+        ws3.getRow(4).height = 24;
+      } else {
+        belumRows.forEach((b, idx) => {
+          const row = ws3.getRow(4 + idx);
+          row.values = [idx + 1, b.ustadz, b.nama, b.kelas, b.surah, b.targetAyat, b.sudahSetor, b.ket];
+          row.height = 19;
+          row.eachCell((cell, c) => {
+            cell.border = border;
+            cell.fill = idx % 2 === 1 ? zebra : white;
+            cell.font = { name: 'Calibri', size: 9.5, color: { argb: c === 5 || c === 8 ? 'FFBE123C' : 'FF0F172A' }, bold: c === 5 };
+            cell.alignment = { horizontal: [2, 3, 5, 8].includes(c) ? 'left' : 'center', vertical: 'middle', wrapText: [7, 8].includes(c) };
+          });
+        });
+      }
+
+      ws3.getColumn(1).width = 6;
+      ws3.getColumn(2).width = 27;
+      ws3.getColumn(3).width = 27;
+      ws3.getColumn(4).width = 8;
+      ws3.getColumn(5).width = 20;
+      ws3.getColumn(6).width = 13;
+      ws3.getColumn(7).width = 20;
+      ws3.getColumn(8).width = 28;
+      ws3.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: '1:3', margins: { left: 0.45, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 } };
 
       const buf = await wb.xlsx.writeBuffer();
       saveAs(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `CAPAIAN BEBAN TAHFIZH-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
