@@ -16807,9 +16807,7 @@ ${bodyHtml}
         return;
       }
 
-      const WORKER_JURNAL_URL_EX = "https://jurnal-kbm-guru.nurwalad88.workers.dev";
-      const WORKER_PROXY_URL_EX = "https://export-jurnal.nurwalad88.workers.dev/";
-      const WORKER_PROXY_FALLBACK_EX = "https://proxy-biodata-jurnal.nurwalad88.workers.dev/";
+      const WORKER_PROXY_URL_EX = window.WORKER_PROXY_URL || "https://proxy-biodata-jurnal.nurwalad88.workers.dev/";
 
       const dapatkanTingkatKelas = (kelasStr) => {
         const k = String(kelasStr || '').toUpperCase();
@@ -16873,24 +16871,15 @@ ${bodyHtml}
       };
 
       const panggilWorkerJadwal = async (payload) => {
-        const urls = [WORKER_PROXY_URL_EX, WORKER_PROXY_FALLBACK_EX];
-        let lastErr = null;
-        for (const url of urls) {
-          try {
-            const res = await fetch(url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
-            });
-            if (!res.ok) throw new Error("Response Worker: " + res.status);
-            const json = await res.json();
-            if (json.status !== "sukses") throw new Error(json.pesan || "Gagal mengambil data");
-            return json.data;
-          } catch (e) {
-            lastErr = e;
-          }
-        }
-        throw lastErr || new Error("Gagal mengambil data jadwal");
+        const res = await fetch(WORKER_PROXY_URL_EX, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("Response Worker: " + res.status);
+        const json = await res.json();
+        if (json.status !== "sukses") throw new Error(json.pesan || "Gagal mengambil data");
+        return json.data;
       };
 
       if (window.Swal) {
@@ -16903,15 +16892,21 @@ ${bodyHtml}
       }
 
       try {
-        // ===== AMBIL DATA JURNAL DARI CLOUDFLARE D1 (FALLBACK KE DATA MEMORI JIKA GAGAL) =====
+        // ===== AMBIL DATA JURNAL LEWAT WORKER PROXY TUNGGAL (FALLBACK KE DATA MEMORI JIKA GAGAL) =====
         let dataJurnal = [];
         try {
-          const res = await fetch(`${WORKER_JURNAL_URL_EX}?bulan=all`);
-          if (!res.ok) throw new Error("Response Cloudflare D1: " + res.status);
-          const parsed = await res.json();
-          if (Array.isArray(parsed)) dataJurnal = parsed;
+          const rawJurnal = await panggilWorkerJadwal({
+            db: "jurnal",
+            action: "get",
+            path: "jurnal_kbm"
+          });
+          if (rawJurnal) {
+            dataJurnal = typeof flattenJurnalKbm === 'function'
+              ? flattenJurnalKbm(rawJurnal)
+              : (Array.isArray(rawJurnal) ? rawJurnal : Object.values(rawJurnal || {}));
+          }
         } catch (e) {
-          console.warn("Fallback ke rekapAllData karena Cloudflare D1 gagal:", e);
+          console.warn("Fallback ke rekapAllData karena proxy jurnal gagal:", e);
         }
 
         if (!dataJurnal.length && typeof rekapAllData !== 'undefined' && Array.isArray(rekapAllData) && rekapAllData.length) {
