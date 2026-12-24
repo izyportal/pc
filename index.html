@@ -16802,101 +16802,661 @@ ${bodyHtml}
     };
 
     window.exportRekapJurnalKbmExcel = async function() {
-      const source = (typeof rekapFilteredData !== 'undefined' && rekapFilteredData.length)
-        ? rekapFilteredData
-        : ((typeof rekapAllData !== 'undefined') ? rekapAllData : []);
-      if (!source.length) {
-        if (window.Swal) Swal.fire('Info', 'Belum ada data Jurnal KBM untuk diekspor.', 'info');
+      if (typeof ExcelJS === 'undefined') {
+        if (window.Swal) Swal.fire('Error', 'Library ExcelJS tidak tersedia. Pastikan koneksi internet aktif.', 'error');
         return;
       }
-      const now = new Date();
-      const p2 = n => String(n).padStart(2, '0');
-      const stampFile = `${p2(now.getDate())}${p2(now.getMonth() + 1)}${now.getFullYear()}_${p2(now.getHours())}.${p2(now.getMinutes())}`;
-      const stampTxt = `${p2(now.getDate())}/${p2(now.getMonth() + 1)}/${now.getFullYear()} ${p2(now.getHours())}.${p2(now.getMinutes())}`;
 
-      if (typeof ExcelJS === 'undefined') {
-        const rows = source.map((d, i) => ({ "No": i + 1, "Tanggal": d.tanggal || '-', "Pertemuan Ke": d.pertemuan || d.ke || '-', "Guru": d.guru || '-', "Mapel": d.mapel || '-', "Kelas": d.kelas || '-', "Materi": d.materi || d.catatan || '-' }));
-        const ws = XLSX.utils.json_to_sheet(rows);
-        const wbX = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wbX, ws, "Rekap Jurnal KBM");
-        return XLSX.writeFile(wbX, `REKAP JURNAL KBM-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
-      }
+      const WORKER_JURNAL_URL_EX = "https://jurnal-kbm-guru.nurwalad88.workers.dev";
+      const WORKER_PROXY_URL_EX = "https://export-jurnal.nurwalad88.workers.dev/";
+      const WORKER_PROXY_FALLBACK_EX = "https://proxy-biodata-jurnal.nurwalad88.workers.dev/";
 
-      const wb = new ExcelJS.Workbook();
-      const ws = wb.addWorksheet('Rekap Jurnal KBM', { views: [{ state: 'frozen', ySplit: 3 }] });
-      const border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
-      const teal = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF008080' } };
-      const tealMid = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF20B2AA' } };
-      const zebra = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2F1' } };
-      const white = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-
-      ws.mergeCells('A1', 'H1');
-      const t = ws.getCell('A1');
-      t.value = 'REKAP JURNAL MENGAJAR GURU (KBM)';
-      t.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
-      t.fill = teal;
-      t.alignment = { horizontal: 'center', vertical: 'middle' };
-      ws.getRow(1).height = 28;
-
-      ws.mergeCells('A2', 'H2');
-      const sub = ws.getCell('A2');
-      sub.value = `Total ${source.length} Entri Jurnal | Dicetak: ${stampTxt}`;
-      sub.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF334155' } };
-      sub.alignment = { horizontal: 'center', vertical: 'middle' };
-      ws.getRow(2).height = 18;
-
-      const hdr = ws.getRow(3);
-      hdr.values = ['NO', 'TANGGAL', 'WAKTU', 'KE-', 'NAMA GURU', 'MAPEL', 'KELAS', 'MATERI / CATATAN'];
-      hdr.height = 24;
-      hdr.eachCell(cell => {
-        cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
-        cell.fill = tealMid;
-        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-        cell.border = border;
-      });
-
-      source.forEach((d, idx) => {
-        const row = ws.getRow(4 + idx);
-        row.values = [
-          idx + 1,
-          d.tanggal || '-',
-          d.jam || d.waktu || '-',
-          d.pertemuan || d.ke || '-',
-          d.guru || '-',
-          d.mapel || '-',
-          d.kelas || '-',
-          d.materi || d.catatan || d.keterangan || '-'
-        ];
-        row.height = 19;
-        row.eachCell((cell, c) => {
-          cell.border = border;
-          cell.fill = idx % 2 === 1 ? zebra : white;
-          cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF0F172A' } };
-          cell.alignment = { horizontal: [5, 6, 8].includes(c) ? 'left' : 'center', vertical: 'middle', wrapText: c === 8 };
-        });
-      });
-
-      ws.getColumn(1).width = 6;
-      ws.getColumn(2).width = 13;
-      ws.getColumn(3).width = 10;
-      ws.getColumn(4).width = 6;
-      ws.getColumn(5).width = 27;
-      ws.getColumn(6).width = 22;
-      ws.getColumn(7).width = 14;
-      ws.getColumn(8).width = 40;
-      ws.pageSetup = {
-        paperSize: 9,
-        orientation: 'landscape',
-        fitToPage: true,
-        fitToWidth: 1,
-        fitToHeight: 0,
-        horizontalCentered: true,
-        printTitlesRow: '1:3',
-        margins: { left: 0.45, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
+      const dapatkanTingkatKelas = (kelasStr) => {
+        const k = String(kelasStr || '').toUpperCase();
+        if (k.includes("VIII") || k.includes("8")) return "Kelas 8";
+        if (k.includes("VII") || k.includes("7")) return "Kelas 7";
+        if (k.includes("IX") || k.includes("9")) return "Kelas 9";
+        return kelasStr || '-';
       };
 
-      const buf = await wb.xlsx.writeBuffer();
-      saveAs(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `REKAP JURNAL KBM-SEM.1_TP.2026_2027_${stampFile}.xlsx`);
+      const apakahTeksArab = (teks) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(teks || ''));
+
+      const formatKeTanggalIndo = (tglRaw) => {
+        if (!tglRaw || tglRaw === "-") return "-";
+        try {
+          const s = String(tglRaw);
+          if (s.includes("-") && s.split("-")[0].length === 4) {
+            const bagian = s.split("-");
+            return `${bagian[2]}-${bagian[1]}-${bagian[0]}`;
+          }
+          if (s.includes("/") && s.split("/")[0].length === 4) {
+            const bagian = s.split("/");
+            return `${bagian[2]}-${bagian[1]}-${bagian[0]}`;
+          }
+          const d = new Date(s);
+          if (!isNaN(d.getTime())) {
+            const tgl = String(d.getDate()).padStart(2, '0');
+            const bln = String(d.getMonth() + 1).padStart(2, '0');
+            const thn = d.getFullYear();
+            return `${tgl}-${bln}-${thn}`;
+          }
+        } catch (e) {}
+        return String(tglRaw);
+      };
+
+      const formatWaktuSaja = (ts) => {
+        if (!ts || ts === "-" || ts === "") return "-";
+        try {
+          let d;
+          if (!isNaN(ts)) {
+            let num = Number(ts);
+            if (String(num).length === 10) num *= 1000;
+            d = new Date(num);
+          } else { d = new Date(ts); }
+          if (!isNaN(d.getTime())) {
+            const jam = String(d.getHours()).padStart(2, '0');
+            const mnt = String(d.getMinutes()).padStart(2, '0');
+            return `${jam}:${mnt}`;
+          }
+        } catch (e) {}
+        if (typeof ts === 'string' && ts.includes(':')) {
+          return ts.substring(0, 5);
+        }
+        return String(ts);
+      };
+
+      const getSesiFromJamMasuk = (jam) => {
+        if (!jam || jam === "-") return null;
+        if (jam.includes("09.35") || jam.includes("10.") || jam.includes("10:")) return "M2";
+        if (jam.includes("11.") || jam.includes("12.") || jam.includes("11:") || jam.includes("12:")) return "M3";
+        return "M1";
+      };
+
+      const panggilWorkerJadwal = async (payload) => {
+        const urls = [WORKER_PROXY_URL_EX, WORKER_PROXY_FALLBACK_EX];
+        let lastErr = null;
+        for (const url of urls) {
+          try {
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error("Response Worker: " + res.status);
+            const json = await res.json();
+            if (json.status !== "sukses") throw new Error(json.pesan || "Gagal mengambil data");
+            return json.data;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        throw lastErr || new Error("Gagal mengambil data jadwal");
+      };
+
+      if (window.Swal) {
+        Swal.fire({
+          title: 'Menyusun Rekap Jurnal KBM...',
+          text: 'Mengambil data jurnal & jadwal resmi untuk menyusun sheet RKP bulanan dan per guru.',
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading()
+        });
+      }
+
+      try {
+        // ===== AMBIL DATA JURNAL DARI CLOUDFLARE D1 (FALLBACK KE DATA MEMORI JIKA GAGAL) =====
+        let dataJurnal = [];
+        try {
+          const res = await fetch(`${WORKER_JURNAL_URL_EX}?bulan=all`);
+          if (!res.ok) throw new Error("Response Cloudflare D1: " + res.status);
+          const parsed = await res.json();
+          if (Array.isArray(parsed)) dataJurnal = parsed;
+        } catch (e) {
+          console.warn("Fallback ke rekapAllData karena Cloudflare D1 gagal:", e);
+        }
+
+        if (!dataJurnal.length && typeof rekapAllData !== 'undefined' && Array.isArray(rekapAllData) && rekapAllData.length) {
+          dataJurnal = rekapAllData;
+        }
+
+        const sortedJurnal = [...dataJurnal].sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+
+        const dataRaw = [];
+        sortedJurnal.forEach(item => {
+          if (item && item.guru) {
+            const rawTanggal = item.tanggal ? String(item.tanggal).split('T')[0] : "-";
+            dataRaw.push({
+              tgl: formatKeTanggalIndo(rawTanggal),
+              guru: item.guru || "-",
+              mapel: item.mapel || "-",
+              kelas: item.kelas || "-",
+              tm: item.pertemuan || item.ke || "-",
+              materi: item.judul || item.materi || "-",
+              kegiatan: item.ringkasan || item.catatan || item.keterangan || "-",
+              sebagaiGuru: item.sebagaiGuru || "-",
+              guruDigantikan: item.guruDigantikan || item.guru_diganti || "-",
+              jamMasuk: item.jamMasuk || "-",
+              waktu: formatWaktuSaja(item.timestamp || item.waktu_input || item.waktu || item.created_at || "-")
+            });
+          }
+        });
+
+        if (dataRaw.length === 0) {
+          if (window.Swal) Swal.fire('Info', 'Data jurnal kosong.', 'info');
+          return;
+        }
+
+        // ===== AMBIL JADWAL (jam_mapel) LEWAT WORKER =====
+        let scheduleDataRaw = {};
+        try {
+          scheduleDataRaw = await panggilWorkerJadwal({
+            db: "biodata",
+            action: "get",
+            path: "jam_mapel"
+          }) || {};
+        } catch (e) {
+          console.error("Gagal load jadwal sinkron:", e);
+        }
+
+        const mappedSchedule = {};
+        for (const key in scheduleDataRaw) {
+          const item = scheduleDataRaw[key];
+          if (!item) continue;
+          const guru = item.namaGuru;
+          const hari = item.hari;
+          const jam = item.jamMasuk;
+          if (!guru || !hari) continue;
+
+          let sesi = "M1";
+          if (jam) {
+            if (jam.includes("09.35") || jam.includes("10.") || jam.includes("10:")) sesi = "M2";
+            if (jam.includes("11.") || jam.includes("12.") || jam.includes("11:") || jam.includes("12:")) sesi = "M3";
+          }
+
+          if (!mappedSchedule[guru]) mappedSchedule[guru] = {};
+          if (!mappedSchedule[guru][hari]) mappedSchedule[guru][hari] = { M1: [], M2: [], M3: [] };
+          mappedSchedule[guru][hari][sesi].push({ mapel: item.namaMapel, kelas: item.kelas, gender: item.jenisKelamin });
+        }
+
+        const workbook = new ExcelJS.Workbook();
+        const thinBorder = { style: 'thin', color: { argb: 'FFB2DFDB' } };
+        const borderDataSemua = { top: thinBorder, left: thinBorder, bottom: thinBorder, right: thinBorder };
+
+        const listGuru = [...new Set(dataRaw.map(d => d.guru))].sort();
+        const dailyJournals = {};
+
+        dataRaw.forEach(r => {
+          if (!dailyJournals[r.guru]) dailyJournals[r.guru] = {};
+          if (!dailyJournals[r.guru][r.tgl]) dailyJournals[r.guru][r.tgl] = [];
+          dailyJournals[r.guru][r.tgl].push(r);
+        });
+
+        const periodeSemester = [
+          { bln: 7, thn: 2026, nama: 'JUL', kode: '07' },
+          { bln: 8, thn: 2026, nama: 'AGU', kode: '08' },
+          { bln: 9, thn: 2026, nama: 'SEP', kode: '09' },
+          { bln: 10, thn: 2026, nama: 'OKT', kode: '10' },
+          { bln: 11, thn: 2026, nama: 'NOV', kode: '11' },
+          { bln: 12, thn: 2026, nama: 'DES', kode: '12' }
+        ];
+
+        const simplifyText = (str) => String(str).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const simplifyName = (str) => String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const simplifyAngkaKelas = (str) => String(str || '').toLowerCase().replace(/[^0-9]/g, '');
+        const simplifyGender = (str) => {
+          const s = String(str || '').toLowerCase();
+          if (s.includes('putra')) return 'putra';
+          if (s.includes('putri')) return 'putri';
+          return '';
+        };
+        function cocokMapelKelas(req, jur) {
+          const rMapel = simplifyText(req.mapel);
+          const jMapel = simplifyText(jur.mapel);
+          if (!rMapel || !jMapel) return false;
+          if (!(rMapel.includes(jMapel) || jMapel.includes(rMapel))) return false;
+          const rAngka = simplifyAngkaKelas(req.kelas);
+          const jAngka = simplifyAngkaKelas(jur.kelas);
+          if (rAngka && jAngka && rAngka !== jAngka) return false;
+          const rGender = simplifyGender(req.gender || req.kelas);
+          const jGender = simplifyGender(jur.kelas);
+          if (rGender && jGender && rGender !== jGender) return false;
+          return true;
+        }
+
+        // ===== 6 SHEET REKAP BULANAN (RKP.07.2026 - RKP.12.2026) =====
+        periodeSemester.forEach(p => {
+          const daysInMonth = new Date(p.thn, p.bln, 0).getDate();
+          const endDateCol = 2 + (daysInMonth * 3);
+          const totalCols = endDateCol + 4;
+
+          const sheetCeklist = workbook.addWorksheet(`RKP.${p.kode}.${p.thn}`, {
+            views: [{ state: 'frozen', xSplit: 2, ySplit: 6, showGridLines: true }]
+          });
+
+          sheetCeklist.mergeCells(1, 1, 1, totalCols);
+          const titleC1 = sheetCeklist.getCell(1, 1);
+          titleC1.value = "REKAPITULASI CEKLIST KBM (PRESISI JADWAL RESMI)";
+          titleC1.font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF004D40' } };
+          titleC1.alignment = { horizontal: 'center', vertical: 'middle' };
+          sheetCeklist.getRow(1).height = 22;
+
+          sheetCeklist.mergeCells(2, 1, 2, totalCols);
+          const titleC2 = sheetCeklist.getCell(2, 1);
+          titleC2.value = "SEMESTER GANJIL - TP. 2026/2027";
+          titleC2.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF00695C' } };
+          titleC2.alignment = { horizontal: 'center', vertical: 'middle' };
+          sheetCeklist.getRow(2).height = 18;
+
+          sheetCeklist.mergeCells(3, 1, 3, totalCols);
+          const titleC3 = sheetCeklist.getCell(3, 1);
+          titleC3.value = `PERIODE: ${p.nama} ${p.thn}`;
+          titleC3.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF00695C' } };
+          titleC3.alignment = { horizontal: 'center', vertical: 'middle' };
+          sheetCeklist.getRow(3).height = 18;
+
+          sheetCeklist.addRow([]);
+
+          const headerC5 = ["NO", "NAMA GURU"];
+          const headerC6 = ["", ""];
+          for (let d = 1; d <= daysInMonth; d++) {
+            headerC5.push(d, "", "");
+            headerC6.push("M1", "M2", "M3");
+          }
+          headerC5.push("TARGET JADWAL", "TOTAL MENGISI", "% KEPATUHAN", "PREDIKAT");
+          headerC6.push("", "", "", "");
+
+          const rc5 = sheetCeklist.addRow(headerC5);
+          const rc6 = sheetCeklist.addRow(headerC6);
+          rc5.height = 24;
+          rc6.height = 18;
+
+          sheetCeklist.mergeCells(5, 1, 6, 1);
+          sheetCeklist.mergeCells(5, 2, 6, 2);
+
+          let cc = 3;
+          for (let d = 1; d <= daysInMonth; d++) {
+            sheetCeklist.mergeCells(5, cc, 5, cc + 2);
+            cc += 3;
+          }
+          sheetCeklist.mergeCells(5, cc, 6, cc);
+          sheetCeklist.mergeCells(5, cc + 1, 6, cc + 1);
+          sheetCeklist.mergeCells(5, cc + 2, 6, cc + 2);
+          sheetCeklist.mergeCells(5, cc + 3, 6, cc + 3);
+
+          [5, 6].forEach(rowNum => {
+            sheetCeklist.getRow(rowNum).eachCell((cell, colNumber) => {
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00695C' } };
+              cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+              cell.border = borderDataSemua;
+              if (colNumber >= endDateCol + 1) cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+              else cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            });
+          });
+
+          const allStats = [];
+
+          listGuru.forEach((guru) => {
+            const rowData = [0, guru];
+            let totalTarget = 0;
+            let totalIsi = 0;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+              if (p.kode === '07' && d <= 13) { rowData.push("-", "-", "-"); continue; }
+
+              const tglFormat = `${String(d).padStart(2, '0')}-${p.kode}-${p.thn}`;
+
+              if (tglFormat === '17-08-2026') {
+                rowData.push("NO", "NO", "NO");
+                continue;
+              }
+
+              const dowDate = new Date(p.thn, parseInt(p.kode) - 1, d);
+              const arrHari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+              const hariIndo = arrHari[dowDate.getDay()];
+
+              const scheduleToday = mappedSchedule[guru] && mappedSchedule[guru][hariIndo] ? mappedSchedule[guru][hariIndo] : { M1: [], M2: [], M3: [] };
+              const journalsToday = dailyJournals[guru] && dailyJournals[guru][tglFormat] ? [...dailyJournals[guru][tglFormat]] : [];
+
+              const slots = {
+                M1: { reqs: scheduleToday.M1 || [], status: (scheduleToday.M1 && scheduleToday.M1.length > 0) ? 'empty' : 'NO' },
+                M2: { reqs: scheduleToday.M2 || [], status: (scheduleToday.M2 && scheduleToday.M2.length > 0) ? 'empty' : 'NO' },
+                M3: { reqs: scheduleToday.M3 || [], status: (scheduleToday.M3 && scheduleToday.M3.length > 0) ? 'empty' : 'NO' }
+              };
+
+              const regularJournals = journalsToday.filter(j => j.sebagaiGuru !== 'Guru Pengganti');
+              const substituteJournals = journalsToday.filter(j => j.sebagaiGuru === 'Guru Pengganti');
+
+              const allSubJournalsToday = dataRaw.filter(r => r.guru !== guru && r.sebagaiGuru === 'Guru Pengganti' && r.tgl === tglFormat);
+              const subJournalsToday = allSubJournalsToday.filter(r => {
+                const exactMatch = (simplifyName(r.guruDigantikan) === simplifyName(guru) || simplifyName(r.guru_diganti) === simplifyName(guru));
+                if (exactMatch) return true;
+                for (const s of ["M1", "M2", "M3"]) {
+                  if (slots[s].status !== 'empty') continue;
+                  if (slots[s].reqs.some(req => cocokMapelKelas(req, r))) return true;
+                }
+                return false;
+              });
+
+              const PRIORITAS_STATUS = { NO: 0, empty: 1, M: 2, D: 2, H: 3 };
+              const bolehIsi = (statusLama, mark) => PRIORITAS_STATUS[mark] >= PRIORITAS_STATUS[statusLama];
+
+              const matchAndAssign = (journals, mark) => {
+                journals.forEach(jur => {
+                  const sesi = getSesiFromJamMasuk(jur.jamMasuk);
+                  if (sesi && slots[sesi] && bolehIsi(slots[sesi].status, mark)) {
+                    slots[sesi].status = mark;
+                    return;
+                  }
+                  let matched = false;
+                  for (const s of ["M1", "M2", "M3"]) {
+                    if (slots[s].status !== 'empty') continue;
+                    const match = slots[s].reqs.some(req => cocokMapelKelas(req, jur));
+                    if (match && bolehIsi(slots[s].status, mark)) {
+                      slots[s].status = mark;
+                      matched = true;
+                      break;
+                    }
+                  }
+                  if (matched) return;
+
+                  for (const s of ["M1", "M2", "M3"]) {
+                    if (slots[s].status !== 'empty') continue;
+                    const match = slots[s].reqs.some(req =>
+                      simplifyAngkaKelas(req.kelas) && simplifyAngkaKelas(req.kelas) === simplifyAngkaKelas(jur.kelas)
+                    );
+                    if (match && bolehIsi(slots[s].status, mark)) {
+                      slots[s].status = mark;
+                      matched = true;
+                      break;
+                    }
+                  }
+                  if (matched) return;
+
+                  let targetSlot = Object.keys(slots).find(s => slots[s].status === 'empty');
+                  if (!targetSlot) {
+                    const sesiCadangan = getSesiFromJamMasuk(jur.jamMasuk);
+                    if (sesiCadangan && slots[sesiCadangan] && bolehIsi(slots[sesiCadangan].status, mark)) {
+                      targetSlot = sesiCadangan;
+                    }
+                  }
+                  if (!targetSlot) targetSlot = Object.keys(slots).find(s => bolehIsi(slots[s].status, mark));
+                  if (targetSlot) slots[targetSlot].status = mark;
+                });
+              };
+
+              matchAndAssign(regularJournals, 'H');
+              matchAndAssign(subJournalsToday, 'D');
+              matchAndAssign(substituteJournals, 'M');
+
+              ["M1", "M2", "M3"].forEach(s => {
+                if (slots[s].status === 'NO') {
+                  rowData.push("NO");
+                } else if (slots[s].status === 'empty') {
+                  rowData.push("✘");
+                  totalTarget += 1;
+                } else if (slots[s].status === 'M') {
+                  rowData.push("M");
+                } else if (slots[s].status === 'D') {
+                  rowData.push("D");
+                } else if (slots[s].status === 'H') {
+                  rowData.push("H");
+                  totalTarget += 1;
+                  totalIsi += 1;
+                } else {
+                  rowData.push(slots[s].status);
+                }
+              });
+            }
+
+            let pct = 0;
+            if (totalTarget > 0) pct = (totalIsi / totalTarget) * 100;
+            else if (totalIsi > 0) pct = 100;
+            if (pct > 100) pct = 100;
+
+            const pctStr = (totalTarget === 0 && totalIsi === 0) ? "-" : Math.round(pct) + "%";
+            let predikat = "-";
+            if (totalTarget > 0 || totalIsi > 0) {
+              if (pct === 100) predikat = "Sangat Bagus";
+              else if (pct >= 75) predikat = "Bagus";
+              else if (pct >= 50) predikat = "Cukup";
+              else predikat = "Kurang";
+            }
+
+            rowData.push(totalTarget, totalIsi, pctStr, predikat);
+            allStats.push({ guru, rowData, totalTarget, totalIsi, pct });
+          });
+
+          allStats.sort((a, b) => {
+            if (b.pct !== a.pct) return b.pct - a.pct;
+            if (b.totalTarget !== a.totalTarget) return b.totalTarget - a.totalTarget;
+            if (b.totalIsi !== a.totalIsi) return b.totalIsi - a.totalIsi;
+            return a.guru.localeCompare(b.guru);
+          });
+
+          allStats.forEach((stat, idx) => {
+            stat.rowData[0] = idx + 1;
+            const dataRow = sheetCeklist.addRow(stat.rowData);
+            dataRow.height = 22;
+            dataRow.eachCell((cell, colNumber) => {
+              cell.border = borderDataSemua;
+              cell.font = { name: 'Arial', size: 10 };
+
+              if (colNumber === 1) {
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+              } else if (colNumber === 2) {
+                cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+              } else if (colNumber >= 3 && colNumber <= endDateCol) {
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                if (cell.value === "H") cell.font = { name: 'Arial', size: 10, color: { argb: 'FF2E7D32' }, bold: true };
+                else if (cell.value === "D") cell.font = { name: 'Arial', size: 10, color: { argb: 'FFFF8C00' }, bold: true };
+                else if (cell.value === "M") cell.font = { name: 'Arial', size: 10, color: { argb: 'FFFF8C00' }, bold: true };
+                else if (cell.value === "✘") cell.font = { name: 'Arial', size: 10, color: { argb: 'FFC62828' }, bold: true };
+                else if (cell.value === "NO") cell.font = { name: 'Arial', size: 8, color: { argb: 'FFB0BEC5' }, italic: true };
+                else if (cell.value === "-") cell.font = { name: 'Arial', size: 10, color: { argb: 'FF9E9E9E' }, bold: true };
+              } else {
+                cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                if (colNumber === totalCols) {
+                  if (String(cell.value).includes("Sangat Bagus")) cell.font = { color: { argb: 'FF2E7D32' }, bold: true };
+                  else if (String(cell.value).includes("Bagus")) cell.font = { color: { argb: 'FF1565C0' }, bold: true };
+                  else if (String(cell.value).includes("Cukup")) cell.font = { color: { argb: 'FFE65100' }, bold: true };
+                  else if (String(cell.value).includes("Kurang")) cell.font = { color: { argb: 'FFC62828' }, bold: true };
+                }
+              }
+            });
+          });
+
+          sheetCeklist.getColumn(1).width = 4;
+          sheetCeklist.getColumn(2).width = 38;
+          for (let col = 3; col <= endDateCol; col++) sheetCeklist.getColumn(col).width = 4.2;
+          sheetCeklist.getColumn(endDateCol + 1).width = 11;
+          sheetCeklist.getColumn(endDateCol + 2).width = 11;
+          sheetCeklist.getColumn(endDateCol + 3).width = 13;
+          sheetCeklist.getColumn(endDateCol + 4).width = 25;
+
+          sheetCeklist.addRow([]);
+          const titleKet = sheetCeklist.addRow(["", "KETERANGAN KODE:"]);
+          titleKet.getCell(2).font = { name: 'Arial', size: 10, bold: true, underline: true, color: { argb: 'FF004D40' } };
+          titleKet.getCell(2).alignment = { horizontal: 'left', indent: 1 };
+
+          const ketData = [
+            { sym: '-', space: '       : ', text: 'Belum aktif KBM', c: 'FF9E9E9E', s: 12, i: false },
+            { sym: 'NO', space: '    : ', text: 'Tidak ada jadwal mengajar', c: 'FFB0BEC5', s: 9, i: true },
+            { sym: 'H', space: '         : ', text: 'Hadir / Sudah mengisi jurnal', c: 'FF2E7D32', s: 11, i: false },
+            { sym: 'M', space: '       : ', text: 'Menggantikan', c: 'FFFF8C00', s: 11, i: false },
+            { sym: 'D', space: '       : ', text: 'Digantikan', c: 'FFFF8C00', s: 11, i: false },
+            { sym: '✘', space: '       : ', text: 'Belum mengisi jurnal', c: 'FFC62828', s: 11, i: false }
+          ];
+
+          ketData.forEach(k => {
+            const rowKet = sheetCeklist.addRow(["", ""]);
+            rowKet.getCell(2).value = {
+              richText: [
+                { font: { name: 'Arial', size: k.s, bold: true, italic: k.i, color: { argb: k.c } }, text: k.sym },
+                { font: { name: 'Arial', size: 10, bold: true, color: { argb: 'FF000000' } }, text: k.space },
+                { font: { name: 'Arial', size: 10, color: { argb: 'FF000000' } }, text: k.text }
+              ]
+            };
+            rowKet.getCell(2).alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+          });
+          sheetCeklist.addRow([]);
+        });
+
+        // ===== SHEET DETAIL PER GURU =====
+        const usedGuruSheetNames = new Set(periodeSemester.map(p => `rkp.${p.kode}.${p.thn}`));
+        listGuru.forEach(namaGuru => {
+          const dataGuruSaja = dataRaw.filter(d => d.guru === namaGuru);
+          let baseSheet = namaGuru.substring(0, 30).replace(/[\\*?:/\[\]]/g, '').trim() || 'Guru';
+          let safeSheetName = baseSheet;
+          let dupIdx = 2;
+          while (usedGuruSheetNames.has(safeSheetName.toLowerCase())) {
+            const suf = ` ${dupIdx++}`;
+            safeSheetName = baseSheet.substring(0, 31 - suf.length).trim() + suf;
+          }
+          usedGuruSheetNames.add(safeSheetName.toLowerCase());
+
+          const sheet = workbook.addWorksheet(safeSheetName, {
+            views: [{ showGridLines: true }]
+          });
+
+          sheet.mergeCells('A1:H1');
+          const titleCell = sheet.getCell('A1');
+          titleCell.value = "JURNAL KEGIATAN BELAJAR MENGAJAR (KBM)";
+          titleCell.font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF004D40' } };
+          titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+          sheet.getRow(1).height = 28;
+
+          sheet.addRow([]);
+
+          sheet.mergeCells('A3:B3');
+          sheet.mergeCells('C3:E3');
+          sheet.getCell('A3').value = "Nama Satuan";
+          sheet.getCell('C3').value = ": Pondok Pesantren Ibnul Jauzy";
+          sheet.getCell('G3').value = "Semester";
+          sheet.getCell('H3').value = ": Ganjil";
+
+          sheet.mergeCells('A4:B4');
+          sheet.mergeCells('C4:E4');
+          sheet.getCell('A4').value = "Tahun Ajaran";
+          sheet.getCell('C4').value = ": 2026/2027";
+          sheet.getCell('G4').value = "Nama Guru";
+          sheet.getCell('H4').value = `: ${namaGuru}`;
+
+          [3, 4].forEach(r => {
+            sheet.getRow(r).height = 20;
+            ['A', 'C', 'G', 'H'].forEach(col => {
+              const cell = sheet.getCell(`${col}${r}`);
+              cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF004D40' } };
+              cell.alignment = { vertical: 'middle' };
+            });
+          });
+
+          sheet.addRow([]);
+
+          const listKelompokGrup = [...new Set(dataGuruSaja.map(d => `${d.mapel} ${dapatkanTingkatKelas(d.kelas)}`))].sort();
+
+          listKelompokGrup.forEach(namaGrup => {
+            const dataGrupSaja = dataGuruSaja.filter(d => `${d.mapel} ${dapatkanTingkatKelas(d.kelas)}` === namaGrup);
+            dataGrupSaja.sort((a, b) => String(a.tm).localeCompare(String(b.tm), undefined, { numeric: true, sensitivity: 'base' }));
+
+            const groupHeaderRow = sheet.addRow([`MATA PELAJARAN: ${namaGrup.toUpperCase()}`]);
+            sheet.mergeCells(`A${sheet.rowCount}:H${sheet.rowCount}`);
+
+            const groupHeaderCell = groupHeaderRow.getCell(1);
+            groupHeaderCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF004D40' } };
+            groupHeaderCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2F1' } };
+            groupHeaderCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+            groupHeaderRow.height = 24;
+
+            const tableHeaderRow = sheet.addRow([
+              "NO", "TANGGAL", "WAKTU INPUT", "KELAS",
+              "PERTEMUAN", "MAPEL", "JUDUL MATERI",
+              "RINGKASAN KEGIATAN PEMBELAJARAN"
+            ]);
+            tableHeaderRow.height = 28;
+
+            tableHeaderRow.eachCell((cell) => {
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00695C' } };
+              cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+              cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+              cell.border = {
+                top: thinBorder, left: thinBorder, right: thinBorder,
+                bottom: { style: 'medium', color: { argb: 'FF004D40' } }
+              };
+            });
+
+            dataGrupSaja.forEach((item, idx) => {
+              const teksMapel = item.sebagaiGuru === 'Guru Pengganti' ? `${item.mapel}\n(Substitusi)` : item.mapel;
+              const row = sheet.addRow([
+                idx + 1, item.tgl, item.waktu, item.kelas,
+                item.tm, teksMapel, item.materi, item.kegiatan
+              ]);
+
+              row.eachCell((cell, colNumber) => {
+                cell.font = { name: 'Arial', size: 10 };
+                cell.border = borderDataSemua;
+
+                if ([1, 2, 3, 4, 5].includes(colNumber)) {
+                  cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                } else if ([7, 8].includes(colNumber)) {
+                  cell.alignment = { vertical: 'middle', horizontal: apakahTeksArab(cell.value) ? 'right' : 'left', wrapText: true };
+                } else {
+                  cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+                }
+              });
+            });
+            sheet.addRow([]);
+          });
+
+          sheet.addRow([]);
+          const currentLastRow = sheet.rowCount;
+
+          sheet.mergeCells(`B${currentLastRow + 1}:C${currentLastRow + 1}`);
+          sheet.mergeCells(`B${currentLastRow + 2}:C${currentLastRow + 2}`);
+          sheet.mergeCells(`B${currentLastRow + 6}:C${currentLastRow + 6}`);
+
+          sheet.mergeCells(`G${currentLastRow + 1}:H${currentLastRow + 1}`);
+          sheet.mergeCells(`G${currentLastRow + 2}:H${currentLastRow + 2}`);
+          sheet.mergeCells(`G${currentLastRow + 6}:H${currentLastRow + 6}`);
+
+          sheet.getCell(`B${currentLastRow + 1}`).value = "Mengetahui,";
+          sheet.getCell(`B${currentLastRow + 2}`).value = "Kepala Sekolah,";
+          sheet.getCell(`B${currentLastRow + 6}`).value = "__________________________";
+
+          sheet.getCell(`G${currentLastRow + 1}`).value = "Langkat, ________________ 2026";
+          sheet.getCell(`G${currentLastRow + 2}`).value = "Guru Mata Pelajaran,";
+          sheet.getCell(`G${currentLastRow + 6}`).value = namaGuru;
+
+          for (let offset = 1; offset <= 6; offset++) {
+            const cellSignLeft = sheet.getCell(`B${currentLastRow + offset}`);
+            const cellSignRight = sheet.getCell(`G${currentLastRow + offset}`);
+            cellSignLeft.font = { name: 'Arial', size: 10, color: { argb: 'FF004D40' }, bold: (offset === 6) };
+            cellSignLeft.alignment = { horizontal: 'center', vertical: 'middle' };
+            cellSignRight.font = { name: 'Arial', size: 10, color: { argb: 'FF004D40' }, bold: (offset === 6) };
+            cellSignRight.alignment = { horizontal: 'center', vertical: 'middle' };
+          }
+
+          sheet.columns = [
+            { width: 4 }, { width: 14 }, { width: 14 }, { width: 9 },
+            { width: 12 }, { width: 17 }, { width: 30 }, { width: 45 }
+          ];
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const yyyy = now.getFullYear();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mnt = String(now.getMinutes()).padStart(2, '0');
+        const fileName = `REKAP JURNAL GURU KBM-SEM.1_TP.2026_2027_${dd}${mm}${yyyy}_${hh}.${mnt}.xlsx`;
+
+        saveAs(blob, fileName);
+        if (window.Swal) Swal.fire({ icon: 'success', title: 'Berhasil', text: `Berhasil mengunduh ${dataRaw.length.toLocaleString('id-ID')} data jurnal!`, confirmButtonColor: '#008080', timer: 1800, showConfirmButton: false });
+      } catch (err) {
+        console.error("Error saat export Rekap Jurnal KBM:", err);
+        if (window.Swal) Swal.fire('Gagal Export', 'Terjadi kesalahan: ' + err.message, 'error');
+      }
     };
 
     // ============================
