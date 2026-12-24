@@ -2307,7 +2307,7 @@
               <i class="fa-solid fa-book-quran w-4 text-center"></i> Setoran Tahfizh
             </button>
             <button id="tabBtnAbsenKst" onclick="pindahMenu('absenKst')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2">
-              <i class="fa-solid fa-clipboard-user w-4 text-center"></i> Absensi KST Halaqoh
+              <i class="fa-solid fa-clipboard-user w-4 text-center"></i> Absensi Halaqoh
             </button>
             <button id="tabBtnInputTasmi" onclick="pindahMenu('inputTasmi')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2">
               <i class="fa-solid fa-quran w-4 text-center"></i> Input Tasmi'
@@ -4118,7 +4118,7 @@
           </section>
 
           <!-- ========================================== -->
-          <!-- 5. PANEL: ABSENSI KST HALAQOH              -->
+          <!-- 5. PANEL: ABSENSI HALAQOH                  -->
           <!-- ========================================== -->
           <section id="panelAbsenKst" class="w-full hidden animate-[fadeIn_0.3s_ease-in-out]">
             <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-4.5rem)]">
@@ -5704,7 +5704,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
                   <p class="text-[11px] text-slate-600">
                     Saat status <b>DITUTUP</b>, guru yang menekan tombol simpan akan melihat pesan:
-                    <span class="font-bold text-rose-700">"Mohon Maaf, Untuk Inputan Sementara Ditutup. Terima kasih."</span>
+                    <span class="font-bold text-rose-700">"Mohon Maaf, Untuk Inputan Sementara Ditutup.<br>Jazaakumulloohu Khoiron."</span>
                     Jika batas tanggal diisi, inputan akan otomatis terbuka kembali setelah melewati waktu tersebut (WIB).
                   </p>
                   <div class="flex items-center gap-1.5 shrink-0">
@@ -12267,8 +12267,9 @@ ${bodyHtml}
       }
     });
 
-    document.getElementById("setoranForm").addEventListener("submit", (e) => {
+    document.getElementById("setoranForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('setoran_tahfizh')) return;
       const isIqro = document.getElementById("jenisSetoran").value.includes("Iqro`");
       const tmp = {
         jenisSetoran: document.getElementById("jenisSetoran").value,
@@ -14023,6 +14024,7 @@ ${bodyHtml}
     };
 
     window.pdSimpanNilai = async function() {
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('pengembangan_diri')) return;
       const kls = document.getElementById('pdFilterKelas')?.value || '';
       const gen = document.getElementById('pdFilterJK')?.value || '';
       const kat = document.getElementById('pdFilterKategori')?.value || 'ALL';
@@ -14326,8 +14328,9 @@ ${bodyHtml}
     };
 
     let pendingKstPayload = null;
-    document.getElementById("kstAbsenForm").addEventListener("submit", (e) => {
+    document.getElementById("kstAbsenForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('absensi_halaqoh')) return;
       const hari = document.getElementById("kstHari").value;
       const bulan = document.getElementById("kstBulan").value;
       const tahun = document.getElementById("kstTahun").value;
@@ -14390,8 +14393,9 @@ ${bodyHtml}
       document.getElementById('adabKelamin').value = kelaminSantri[s] || "";
     });
 
-    document.getElementById('adabForm').addEventListener('submit', (e) => {
+    document.getElementById('adabForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('catatan_adab')) return;
       const pelapor = document.getElementById('adabPelapor').value;
       const tgl = document.getElementById('adabTanggal').value;
       const hariIni = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
@@ -17053,6 +17057,7 @@ ${bodyHtml}
       setTimeout(() => { overlay.classList.add('active'); }, 10);
     };
     window.itm_verifikasiLaluSimpan = async function() {
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('input_tasmi')) return;
       const inputPass = document.getElementById('itm_inputPass');
       const pass = inputPass ? inputPass.value : '';
       const namaUstadz = itm_pending ? itm_pending.ustadz : '';
@@ -17237,6 +17242,7 @@ ${bodyHtml}
     };
 
     window.nut_verifikasiLaluSimpan = async function() {
+      if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('nilai_ujian_tahfizh')) return;
       if (!nut_pendingPayload) return;
       const inputPassEl = document.getElementById("nut_inputPass");
       const inputPass = inputPassEl ? inputPassEl.value : "";
@@ -25919,6 +25925,7 @@ let inboxSesiAktifNamaID = "";
       if (amalanForm) {
         amalanForm.addEventListener('submit', async (e) => {
           e.preventDefault();
+          if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('input_amal_yaumi')) return;
           if (!ayCekWaktuKunci()) {
             Swal.fire('Waktu Ditutup', 'Diluar masa liburan atau waktu penginputan yang ditentukan.', 'warning');
             return;
@@ -26911,11 +26918,21 @@ let inboxSesiAktifNamaID = "";
     ];
     const CTRL_CACHE_KEY = 'izy_control_input_cache_v1';
     const CTRL_ITEMS = [
-      { key: 'jurnal_kbm', label: 'Jurnal Guru KBM', desc: 'Form input catatan & agenda mengajar guru', icon: 'fa-chalkboard-user' },
-      { key: 'nilai_kbm', label: 'Nilai KBM Santri', desc: 'Form input nilai tugas/UH/PTS/PAS santri', icon: 'fa-star-half-stroke' },
-      { key: 'nilai_lintas_minat', label: 'Nilai Lintas Minat', desc: 'Form input nilai lintas minat kelas 10–12', icon: 'fa-sliders' },
-      { key: 'nilai_lisan', label: 'Nilai Lisan Semester', desc: 'Form input nilai ujian lisan semester', icon: 'fa-microphone-lines' },
-      { key: 'absensi_kbm', label: 'Absensi KBM', desc: 'Form input presensi/ketidakhadiran KBM santri', icon: 'fa-user-check' }
+      // INPUT SEKOLAH
+      { key: 'jurnal_kbm', label: 'Jurnal Guru KBM', desc: '[Input Sekolah] Form input catatan & agenda mengajar guru', icon: 'fa-chalkboard-user' },
+      { key: 'nilai_kbm', label: 'Nilai KBM Santri', desc: '[Input Sekolah] Form input nilai tugas/UH/PTS/PAS santri', icon: 'fa-star-half-stroke' },
+      { key: 'nilai_lintas_minat', label: 'Nilai Lintas Minat', desc: '[Input Sekolah] Form input nilai lintas minat kelas 10–12', icon: 'fa-sliders' },
+      { key: 'nilai_lisan', label: 'Nilai Lisan Semester', desc: '[Input Sekolah] Form input nilai ujian lisan semester', icon: 'fa-microphone-lines' },
+      { key: 'absensi_kbm', label: 'Absensi KBM', desc: '[Input Sekolah] Form input presensi/ketidakhadiran KBM santri', icon: 'fa-user-check' },
+      // INPUT TAHFIZH
+      { key: 'setoran_tahfizh', label: 'Setoran Tahfizh', desc: '[Input Tahfizh] Form input setoran hafalan/murojaah santri', icon: 'fa-book-quran' },
+      { key: 'absensi_halaqoh', label: 'Absensi Halaqoh', desc: '[Input Tahfizh] Form input absensi halaqoh santri', icon: 'fa-clipboard-user' },
+      { key: 'input_tasmi', label: "Input Tasmi'", desc: "[Input Tahfizh] Form input ujian tasmi' santri", icon: 'fa-quran' },
+      { key: 'nilai_ujian_tahfizh', label: 'Nilai Ujian Tahfizh', desc: '[Input Tahfizh] Form input nilai ujian tahfizh', icon: 'fa-file-pen' },
+      // INPUT PENGASUH
+      { key: 'catatan_adab', label: 'Catatan Adab Santri', desc: '[Input Pengasuh] Form input pelanggaran/prestasi adab santri', icon: 'fa-scale-balanced' },
+      { key: 'input_amal_yaumi', label: 'Input Amal Yaumi', desc: '[Input Pengasuh] Form input amal yaumi harian santri', icon: 'fa-clipboard-list' },
+      { key: 'pengembangan_diri', label: 'Pengembangan Diri', desc: '[Input Pengasuh] Form input nilai pengembangan diri santri', icon: 'fa-seedling' }
     ];
 
     window._controlUnlocked = false;
@@ -26972,11 +26989,11 @@ let inboxSesiAktifNamaID = "";
           await Swal.fire({
             icon: 'warning',
             title: 'Inputan Ditutup',
-            html: `<div style="font-size:14px;font-weight:700;color:#be123c;">Mohon Maaf, Untuk Inputan Sementara Ditutup. Terima kasih.</div>${infoBatas}`,
+            html: `<div style="font-size:14px;font-weight:700;color:#be123c;line-height:1.6;">Mohon Maaf, Untuk Inputan Sementara Ditutup.<br>Jazaakumulloohu Khoiron.</div>${infoBatas}`,
             confirmButtonColor: '#008080'
           });
         } else {
-          alert('Mohon Maaf, Untuk Inputan Sementara Ditutup. Terima kasih.');
+          alert('Mohon Maaf, Untuk Inputan Sementara Ditutup.\nJazaakumulloohu Khoiron.');
         }
         return true;
       }
