@@ -7106,7 +7106,7 @@
                           <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-rose-700 select-none transition"><input type="radio" name="ay_dua_rokaat_qobliyah_dzuhur" value="0" class="w-3.5 h-3.5 accent-rose-600 cursor-pointer"> TIDAK</label>
                         </div>
                       </div>
-                      <div class="p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-2.5">
+                      <div id="ay_rowDzuhurSendirian" class="p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-2.5">
                         <div class="flex items-start justify-between gap-2">
                           <div class="flex items-start gap-2">
                             <span class="w-5 h-5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">8</span>
@@ -7117,11 +7117,11 @@
                           </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100">
-                          <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold text-emerald-700 select-none transition"><input type="radio" name="ay_shalat_dzuhur_sendirian" value="1" required class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer"> IYA</label>
+                          <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold text-emerald-700 select-none transition"><input type="radio" id="ay_dzuhurSendirianIya" name="ay_shalat_dzuhur_sendirian" value="1" required class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer"> IYA</label>
                           <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-rose-700 select-none transition"><input type="radio" name="ay_shalat_dzuhur_sendirian" value="0" class="w-3.5 h-3.5 accent-rose-600 cursor-pointer"> TIDAK</label>
                         </div>
                       </div>
-                      <div class="p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-2.5">
+                      <div id="ay_rowDzuhurBerjamaah" class="p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-2.5">
                         <div class="flex items-start justify-between gap-2">
                           <div class="flex items-start gap-2">
                             <span class="w-5 h-5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">9</span>
@@ -7132,8 +7132,23 @@
                           </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100">
-                          <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold text-emerald-700 select-none transition"><input type="radio" name="ay_shalat_dzuhur_berjamaah" value="1" required class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer"> IYA</label>
+                          <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold text-emerald-700 select-none transition"><input type="radio" id="ay_dzuhurBerjamaahIya" name="ay_shalat_dzuhur_berjamaah" value="1" required class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer"> IYA</label>
                           <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-rose-700 select-none transition"><input type="radio" name="ay_shalat_dzuhur_berjamaah" value="0" class="w-3.5 h-3.5 accent-rose-600 cursor-pointer"> TIDAK</label>
+                        </div>
+                      </div>
+                      <div id="ay_rowShalatJumat" style="display: none;" class="p-3 rounded-xl border border-emerald-300 bg-emerald-50/40 hover:border-emerald-500 hover:shadow-sm transition flex-col justify-between gap-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="flex items-start gap-2">
+                            <span class="w-5 h-5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">10</span>
+                            <div>
+                              <div class="text-xs font-bold text-slate-800 leading-snug">Shalat Jum'at Berjama'ah</div>
+                              <div class="text-[9px] font-semibold text-emerald-700">Shalat Wajib (Khusus Hari Jum'at - Putra)</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-emerald-200/70">
+                          <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold text-emerald-700 select-none transition"><input type="radio" id="ay_shalatJumatIya" name="ay_shalat_jumat_berjamaah" value="1" class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer"> IYA</label>
+                          <label class="flex items-center justify-center gap-1.5 cursor-pointer py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-rose-700 select-none transition"><input type="radio" name="ay_shalat_jumat_berjamaah" value="0" class="w-3.5 h-3.5 accent-rose-600 cursor-pointer"> TIDAK</label>
                         </div>
                       </div>
                       <div class="p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-2.5">
@@ -27163,22 +27178,92 @@ let inboxSesiAktifNamaID = "";
       return String(teks).toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
+    function ayIsHariJumat(tglStr) {
+      let d;
+      if (tglStr && /^\d{4}-\d{2}-\d{2}$/.test(String(tglStr).trim())) {
+        const parts = String(tglStr).trim().split('-');
+        d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+      } else {
+        d = new Date();
+      }
+      return d.getDay() === 5;
+    }
+
+    function ayShouldShowShalatJumat() {
+      const el = document.getElementById('ay_tanggal');
+      const tglVal = el && el.value ? el.value : '';
+      return ayIsHariJumat(tglVal) && !ayIsPerempuan;
+    }
+
+    function ayUpdateJumatVisibility() {
+      const rowJumat = document.getElementById('ay_rowShalatJumat');
+      const radioIya = document.getElementById('ay_shalatJumatIya');
+      const rowDzSendiri = document.getElementById('ay_rowDzuhurSendirian');
+      const rowDzJamaah = document.getElementById('ay_rowDzuhurBerjamaah');
+      const radioDzSendiri = document.getElementById('ay_dzuhurSendirianIya');
+      const radioDzJamaah = document.getElementById('ay_dzuhurBerjamaahIya');
+      const showJumat = ayShouldShowShalatJumat();
+
+      if (rowJumat) {
+        rowJumat.style.display = showJumat ? 'flex' : 'none';
+      }
+      if (radioIya) {
+        radioIya.required = showJumat;
+      }
+      if (!showJumat) {
+        document.querySelectorAll('input[name="ay_shalat_jumat_berjamaah"]').forEach(inp => {
+          inp.checked = false;
+        });
+      }
+
+      // Jika Shalat Jum'at Berjama'ah tampil, sembunyikan Dzuhur Sendirian & Dzuhur Berjama'ah
+      if (rowDzSendiri) rowDzSendiri.style.display = showJumat ? 'none' : 'flex';
+      if (rowDzJamaah) rowDzJamaah.style.display = showJumat ? 'none' : 'flex';
+      if (radioDzSendiri) radioDzSendiri.required = !showJumat;
+      if (radioDzJamaah) radioDzJamaah.required = !showJumat;
+      if (showJumat) {
+        document.querySelectorAll('input[name="ay_shalat_dzuhur_sendirian"], input[name="ay_shalat_dzuhur_berjamaah"]').forEach(inp => {
+          inp.checked = false;
+        });
+      }
+
+      // Perbarui nomor urut kartu secara otomatis (1..26 saat Jum'at Putra, selain itu 1..27)
+      const container = document.getElementById('ay_checklistContainer');
+      if (container) {
+        let num = 1;
+        Array.from(container.children).forEach(card => {
+          if (!card || card.id === 'ay_rowHalangan') return;
+          if (card.id === 'ay_rowShalatJumat' && !showJumat) return;
+          if ((card.id === 'ay_rowDzuhurSendirian' || card.id === 'ay_rowDzuhurBerjamaah') && showJumat) return;
+          const badge = card.querySelector('span.rounded-md');
+          if (badge) badge.textContent = String(num++);
+        });
+      }
+      ayUpdateProgress();
+    }
+
     function ayUpdateDate() {
       const el = document.getElementById('ay_tanggal');
       if (!el) return;
       const now = new Date();
       el.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      ayUpdateJumatVisibility();
     }
 
     function ayUpdateProgress() {
       const form = document.getElementById('ay_amalanForm');
       const prog = document.getElementById('ay_progressText');
       if (!form || !prog) return;
+      const showJumat = ayShouldShowShalatJumat();
+      const totalItems = showJumat ? 26 : 27;
       const checkedNames = new Set();
       form.querySelectorAll('input[type="radio"]:checked').forEach(inp => {
-        if (inp.name !== 'ay_halangan') checkedNames.add(inp.name);
+        if (inp.name === 'ay_halangan') return;
+        if (inp.name === 'ay_shalat_jumat_berjamaah' && !showJumat) return;
+        if ((inp.name === 'ay_shalat_dzuhur_sendirian' || inp.name === 'ay_shalat_dzuhur_berjamaah') && showJumat) return;
+        checkedNames.add(inp.name);
       });
-      prog.textContent = `${checkedNames.size} / 27 Terisi`;
+      prog.textContent = `${checkedNames.size} / ${totalItems} Terisi`;
     }
 
     function ayCekWaktuKunci() {
@@ -27229,7 +27314,7 @@ let inboxSesiAktifNamaID = "";
       const fLogin = document.getElementById('ay_loginForm');
       if (fAmal) fAmal.reset();
       if (fLogin) fLogin.reset();
-      ayUpdateProgress();
+      ayUpdateJumatVisibility();
       const mainSec = document.getElementById('ay_mainAppSection');
       const loginSec = document.getElementById('ay_loginSection');
       if (mainSec) mainSec.style.display = "none";
@@ -27240,6 +27325,10 @@ let inboxSesiAktifNamaID = "";
       ayUpdateDate();
       ayCekWaktuKunci();
       if (ayInitialized) return;
+      const tglInputEl = document.getElementById('ay_tanggal');
+      if (tglInputEl) {
+        tglInputEl.addEventListener('change', () => ayUpdateJumatVisibility());
+      }
       ayInitialized = true;
 
       if (!ayIntervalId) {
@@ -27362,7 +27451,7 @@ let inboxSesiAktifNamaID = "";
             if (badge) badge.textContent = nama;
             document.getElementById('ay_loginSection').style.display = "none";
             document.getElementById('ay_mainAppSection').style.display = "block";
-            ayUpdateProgress();
+            ayUpdateJumatVisibility();
             ayCekWaktuKunci();
           } else {
             Swal.fire('Password Salah', 'Password tidak sesuai! Silakan periksa kembali.', 'error');
@@ -27432,7 +27521,7 @@ let inboxSesiAktifNamaID = "";
           const radioGroups = [
             "halangan", "qiyamullail", "dua_rokaat_qobliyah_shubuh", "shalat_shubuh_sendirian",
             "shalat_shubuh_berjamaah", "dzikir_pagi", "shalat_dhuha", "dua_rokaat_qobliyah_dzuhur",
-            "shalat_dzuhur_sendirian", "shalat_dzuhur_berjamaah", "dua_rokaat_badiyah_dzuhur",
+            "shalat_dzuhur_sendirian", "shalat_dzuhur_berjamaah", "shalat_jumat_berjamaah", "dua_rokaat_badiyah_dzuhur",
             "shalat_ashar_sendirian", "shalat_ashar_berjamaah", "dzikir_sore", "olah_raga_sore",
             "shalat_maghrib_sendirian", "shalat_maghrib_berjamaah", "dua_rokaat_badiyah_maghrib",
             "shalat_isya_sendirian", "shalat_isya_berjamaah", "dua_rokaat_badiyah_isya",
@@ -27445,6 +27534,12 @@ let inboxSesiAktifNamaID = "";
             dataAmalan[groupName] = selected ? parseInt(selected.value, 10) : 0;
           });
           if (!ayIsPerempuan) delete dataAmalan["halangan"];
+          if (ayShouldShowShalatJumat()) {
+            delete dataAmalan["shalat_dzuhur_sendirian"];
+            delete dataAmalan["shalat_dzuhur_berjamaah"];
+          } else {
+            delete dataAmalan["shalat_jumat_berjamaah"];
+          }
 
           const safeCleanName = ayCurrentSantriName.replace(/[\.\#\$\[\]]/g, "-");
           try {
@@ -27505,6 +27600,7 @@ let inboxSesiAktifNamaID = "";
       { key: "dua_rokaat_qobliyah_dzuhur", label: "Qobliyah Dzuhur", cat: "SUNNAH" },
       { key: "shalat_dzuhur_sendirian", label: "Dzuhur Sendirian", cat: "WAJIB" },
       { key: "shalat_dzuhur_berjamaah", label: "Dzuhur Berjama'ah", cat: "WAJIB" },
+      { key: "shalat_jumat_berjamaah", label: "Shalat Jum'at Berjama'ah", cat: "WAJIB" },
       { key: "dua_rokaat_badiyah_dzuhur", label: "Ba'diyah Dzuhur", cat: "SUNNAH" },
       { key: "shalat_ashar_sendirian", label: "Ashar Sendirian", cat: "WAJIB" },
       { key: "shalat_ashar_berjamaah", label: "Ashar Berjama'ah", cat: "WAJIB" },
