@@ -18063,9 +18063,16 @@ ${bodyHtml}
         }
         let daftarUstadz = [];
         if (stafSnap.exists()) {
+          if (window.__izyUpdateInactiveStafFromIdentitas) {
+            window.__izyUpdateInactiveStafFromIdentitas(stafSnap.val());
+          }
           stafSnap.forEach((child) => {
             const data = child.val();
-            if (data && data.namaUstadz) daftarUstadz.push(data.namaUstadz.trim());
+            if (data && data.namaUstadz) {
+              const nm = data.namaUstadz.trim();
+              const stKerja = String(data.statusKerja || '').trim().toLowerCase();
+              if (stKerja !== 'tidak aktif') daftarUstadz.push(nm);
+            }
           });
         }
         if (passSnap.exists()) {
@@ -18264,11 +18271,21 @@ ${bodyHtml}
         }
 
         const ustadzSet = new Set();
+        const nutNonAktifSet = new Set();
         if (stafSnap.exists()) {
+          if (window.__izyUpdateInactiveStafFromIdentitas) {
+            window.__izyUpdateInactiveStafFromIdentitas(stafSnap.val());
+          }
           stafSnap.forEach((child) => {
             const data = child.val();
             if (data && typeof data.namaUstadz === "string" && data.namaUstadz.trim()) {
-              ustadzSet.add(data.namaUstadz.trim());
+              const nm = data.namaUstadz.trim();
+              const stKerja = String(data.statusKerja || '').trim().toLowerCase();
+              if (stKerja === 'tidak aktif') {
+                nutNonAktifSet.add(nut_normalisasiNama(nm));
+              } else {
+                ustadzSet.add(nm);
+              }
             }
           });
         }
@@ -18280,7 +18297,9 @@ ${bodyHtml}
             const namaAsli = String(staf.namaAsli || child.key || "").trim();
             if (namaAsli) {
               nut_globalPasswordStaf.set(nut_normalisasiNama(namaAsli), String(staf.password));
-              ustadzSet.add(namaAsli);
+              if (!nutNonAktifSet.has(nut_normalisasiNama(namaAsli))) {
+                ustadzSet.add(namaAsli);
+              }
             }
           });
         }
@@ -21955,11 +21974,38 @@ ${bodyHtml}
         if (spinner) spinner.classList.add('hidden');
       }
     };
+    window.__izyNormStafName = window.__izyNormStafName || function(s) {
+      return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    };
+    window.__izyInactiveStafSet = window.__izyInactiveStafSet || new Set();
+    window.__izyIsStafInactive = window.__izyIsStafInactive || function(name) {
+      if (!name) return false;
+      return window.__izyInactiveStafSet.has(window.__izyNormStafName(name));
+    };
+    window.__izyUpdateInactiveStafFromIdentitas = window.__izyUpdateInactiveStafFromIdentitas || function(identitasObj) {
+      const next = new Set();
+      if (identitasObj && typeof identitasObj === 'object') {
+        Object.values(identitasObj).forEach(st => {
+          if (!st || typeof st !== 'object') return;
+          const stKerja = String(st.statusKerja || '').trim().toLowerCase();
+          if (stKerja === 'tidak aktif') {
+            const nm = String(st.namaUstadz || st.nama || '').trim();
+            if (nm) next.add(window.__izyNormStafName(nm));
+          }
+        });
+      }
+      window.__izyInactiveStafSet = next;
+      return next;
+    };
+
     // ==========================================
     // INITIAL FETCH FIREBASE (BIODATA & SYNC)
     // ==========================================
     apiGet("biodata", "/").then((snap) => {
       const rootData = snap.val() || {};
+      if (rootData.identitas_staf) {
+        window.__izyUpdateInactiveStafFromIdentitas(rootData.identitas_staf);
+      }
       const dataJam = rootData.jam_mapel || {};
       const dataMapel = rootData.mapel || {};
       const pd = rootData.password_staf || {};
@@ -22174,7 +22220,8 @@ ${bodyHtml}
       });
 
       const adminKeywords = ["Rahmat Saleh", "Sabta Bukhari", "Nur Walad"];
-      daftarNamaUstadz.forEach(nama => {
+      const daftarNamaUstadzAktif = daftarNamaUstadz.filter(nama => !window.__izyIsStafInactive(nama));
+      daftarNamaUstadzAktif.forEach(nama => {
         elKbmGuru.appendChild(new Option(nama, nama));
         elEditGuru.appendChild(new Option(nama, nama));
         elFilterGuru.appendChild(new Option(nama, nama));
@@ -22194,8 +22241,10 @@ ${bodyHtml}
       });
 
       daftarHalaqohUnik.forEach(x => {
-        elUstadz.appendChild(new Option(x, x));
-        elKstUstadz.appendChild(new Option(x, x));
+        if (!window.__izyIsStafInactive(x)) {
+          elUstadz.appendChild(new Option(x, x));
+          elKstUstadz.appendChild(new Option(x, x));
+        }
         if (window.halaqohMapping[x]) {
           window.halaqohMapping[x] = [...new Set(window.halaqohMapping[x])].sort((a,b) => a.localeCompare(b, 'id-ID'));
         }
@@ -30098,7 +30147,7 @@ let inboxSesiAktifNamaID = "";
     if (!guruSelect) return;
     const currentVal = guruSelect.value;
     guruSelect.innerHTML = '<option value="">-- Pilih Nama Anda --</option>';
-    const sortedGuru = Array.from(guruList).sort((a, b) => a.localeCompare(b, 'id'));
+    const sortedGuru = Array.from(guruList).filter(g => !window.__izyIsStafInactive || !window.__izyIsStafInactive(g)).sort((a, b) => a.localeCompare(b, 'id'));
     sortedGuru.forEach(guru => {
       const opt = document.createElement("option");
       opt.value = guru;
@@ -32233,19 +32282,30 @@ let inboxSesiAktifNamaID = "";
         fetchPath('identitas_santri')
       ]);
 
+      if (idStaf && window.__izyUpdateInactiveStafFromIdentitas) {
+        window.__izyUpdateInactiveStafFromIdentitas(idStaf);
+      }
+      const guruNonAktifSet = new Set();
+      Object.values(idStaf || {}).forEach(v => {
+        if (!v || !v.namaUstadz) return;
+        if (String(v.statusKerja || '').trim().toLowerCase() === 'tidak aktif') {
+          guruNonAktifSet.add(normKey(String(v.namaUstadz).trim()));
+        }
+      });
       const guruMap = new Map();
       Object.keys(passStaf || {}).forEach(k => {
         const v = passStaf[k];
         if (!v) return;
         const nama = (typeof v === 'object' && v.namaAsli) ? String(v.namaAsli).trim() : String(k).trim();
         const pwd = (typeof v === 'object' && v.password !== undefined) ? String(v.password).trim() : (typeof v === 'string' ? v.trim() : '');
-        if (!nama) return;
+        if (!nama || guruNonAktifSet.has(normKey(nama))) return;
         guruMap.set(normKey(nama), { nama, role: 'guru', password: pwd });
       });
       Object.values(idStaf || {}).forEach(v => {
         if (!v || !v.namaUstadz) return;
         const nama = String(v.namaUstadz).trim();
         const nk = normKey(nama);
+        if (guruNonAktifSet.has(nk)) return;
         if (!guruMap.has(nk)) {
           guruMap.set(nk, { nama, role: 'guru', password: '' });
         }
