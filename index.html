@@ -27605,6 +27605,13 @@ let inboxSesiAktifNamaID = "";
               window.ayBackToLogin();
               return;
             }
+            const _nowSaveAy = new Date();
+            dataAmalan.timestamp = _nowSaveAy.getTime();
+            try {
+              dataAmalan.waktu_simpan = _nowSaveAy.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour12: false });
+            } catch (e) {
+              dataAmalan.waktu_simpan = String(_nowSaveAy.getHours()).padStart(2, '0') + ':' + String(_nowSaveAy.getMinutes()).padStart(2, '0') + ':' + String(_nowSaveAy.getSeconds()).padStart(2, '0');
+            }
             await set(ref(dbChat, 'amalan_santri/' + safeCleanName + '/' + tanggalValue), dataAmalan);
             rayLoaded = false; // Refresh rekap otomatis saat dibuka kembali
             if (saveBtn) saveBtn.style.display = 'flex';
