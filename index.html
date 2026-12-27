@@ -276,6 +276,24 @@
     return origFetch(input, init);
   };
 
+  window.__izyNormStafMap = function(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(k => {
+      const v = raw[k];
+      if (!v || typeof v !== 'object') return;
+      const nama = String(v.namaUstadz || v.namaAsli || '').trim();
+      const kode = String(v.kodeUstadz !== undefined ? v.kodeUstadz : (v.id || '')).trim();
+      out[k] = Object.assign({}, v, {
+        id: kode,
+        kodeUstadz: kode,
+        namaAsli: nama,
+        namaUstadz: nama,
+        password: v.password !== undefined && v.password !== null ? String(v.password) : ''
+      });
+    });
+    return out;
+  };
   window.__izyProxyCallWorker = callWorker;
   window.__izyWrapFirebaseCompat = function () {
     if (!window.firebase || window.firebase.__izyPatched) return;
@@ -12196,6 +12214,8 @@ ${bodyHtml}
     // ==========================================
     let dataSetoranSubmit = null;
     let dataHalaqoh = {};
+    let dataHalaqohLengkap = {};
+    window.halaqohLengkapMapping = {};
     let kelasSantri = {};
     let kelaminSantri = {};
 
@@ -12233,12 +12253,12 @@ ${bodyHtml}
         santriSel.disabled = true;
         santriSel.innerHTML = '<option value="">Pilih Muhafizh/ah dulu...</option>';
         santriSel.classList.add("bg-slate-100", "cursor-not-allowed");
-      } else if (dataHalaqoh[uz] && dataHalaqoh[uz].length > 0) {
+      } else if (dataHalaqohLengkap[uz] && dataHalaqohLengkap[uz].length > 0) {
         santriSel.disabled = false;
         santriSel.classList.remove("bg-slate-100", "text-slate-400", "cursor-not-allowed");
         santriSel.classList.add("bg-white", "text-slate-700");
         santriSel.innerHTML = '<option value="">-- Pilih Santri --</option>';
-        let slist = [...new Set(dataHalaqoh[uz].map(s => toTitleCase(s)))].sort((a, b) => a.localeCompare(b));
+        let slist = [...new Set(dataHalaqohLengkap[uz].map(s => toTitleCase(s)))].sort((a, b) => a.localeCompare(b));
         slist.forEach(s => santriSel.appendChild(new Option(s, s)));
       } else {
         santriSel.disabled = true;
@@ -13039,7 +13059,7 @@ ${bodyHtml}
             }
           }
           if (expectedPw === null) {
-            Swal.showValidationMessage(`Guru ${g} belum memiliki password di password_staf.`);
+            Swal.showValidationMessage(`Guru ${g} belum memiliki password di identitas_staf.`);
             return false;
           }
           if (String(pw).trim() !== expectedPw) {
@@ -13372,7 +13392,7 @@ ${bodyHtml}
             }
           }
           if (expectedPw === null) {
-            Swal.showValidationMessage(`Ustadz ${g} belum memiliki password di password_staf.`);
+            Swal.showValidationMessage(`Ustadz ${g} belum memiliki password di identitas_staf.`);
             return false;
           }
           if (String(pw).trim() !== expectedPw) {
@@ -13786,7 +13806,7 @@ ${bodyHtml}
             }
           }
           if (expectedPw === null) {
-            Swal.showValidationMessage(`${g} belum memiliki password di password_staf.`);
+            Swal.showValidationMessage(`${g} belum memiliki password di identitas_staf.`);
             return false;
           }
           if (String(pw).trim() !== expectedPw) {
@@ -14292,12 +14312,12 @@ ${bodyHtml}
       const ustadz = this.value;
       const tbody = document.getElementById("kstDaftarSantri");
       tbody.innerHTML = "";
-      if(!ustadz || !window.halaqohMapping[ustadz]) {
+      if(!ustadz || !window.halaqohLengkapMapping[ustadz] || !window.halaqohLengkapMapping[ustadz].length) {
         tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400 font-medium">Pilih pembimbing untuk memuat daftar santri...</td></tr>';
         return;
       }
 
-      window.halaqohMapping[ustadz].forEach(nama => {
+      window.halaqohLengkapMapping[ustadz].forEach(nama => {
         tbody.innerHTML += `
           <tr class="row-santri-kst hover:bg-slate-50 transition">
             <td class="font-bold text-slate-700 py-2 px-3">${nama}</td>
@@ -18048,7 +18068,7 @@ ${bodyHtml}
         const [santriSnap, stafSnap, passSnap] = await Promise.all([
           apiGet("biodata", "identitas_santri"),
           apiGet("biodata", "identitas_staf"),
-          apiGet("biodata", "password_staf")
+          apiGet("biodata", "identitas_staf").then(s => ({ exists: () => s.exists(), val: () => window.__izyNormStafMap(s.val()) }))
         ]);
         let daftarNama = [];
         if (santriSnap.exists()) {
@@ -18177,7 +18197,7 @@ ${bodyHtml}
       const passwordTersimpan = nut_globalPasswordStaf.get(nut_normalisasiNama(nut_pendingPayload.penguji));
 
       if (passwordTersimpan === undefined) {
-        Swal.fire("Perhatian", "Password untuk penguji ini belum terdaftar di password_staf.", "warning");
+        Swal.fire("Perhatian", "Password untuk penguji ini belum terdaftar di identitas_staf.", "warning");
         return;
       }
       if (passwordTersimpan !== inputPass) {
@@ -18253,7 +18273,7 @@ ${bodyHtml}
         const [santriSnap, stafSnap, passSnap] = await Promise.all([
           apiGet("biodata", "identitas_santri"),
           apiGet("biodata", "identitas_staf"),
-          apiGet("biodata", "password_staf")
+          apiGet("biodata", "identitas_staf").then(s => ({ exists: () => s.exists(), val: () => window.__izyNormStafMap(s.val()) }))
         ]);
 
         const santriSet = new Set();
@@ -18819,8 +18839,8 @@ ${bodyHtml}
             const allowed = new Set();
             collectAllowedFromCache(allowed);
             if (allowed.size === 0 || !allowed.has(inputClean)) {
-              const snap = await apiGet("biodata", "password_staf");
-              const obj = (snap && typeof snap.exists === 'function' && snap.exists()) ? (snap.val() || {}) : {};
+              const snap = await apiGet("biodata", "identitas_staf");
+              const obj = (snap && typeof snap.exists === 'function' && snap.exists()) ? window.__izyNormStafMap(snap.val() || {}) : {};
               collectAllowedFromObj(obj, allowed);
             }
             if (allowed.size === 0) {
@@ -18858,11 +18878,11 @@ ${bodyHtml}
 
       try {
         const [snapStaf, snapJadwal] = await Promise.all([
-          apiGet("biodata", "password_staf"),
+          apiGet("biodata", "identitas_staf"),
           apiGet("biodata", "jam_mapel")
         ]);
 
-        const stafObj = (snapStaf && typeof snapStaf.exists === 'function' && snapStaf.exists()) ? (snapStaf.val() || {}) : {};
+        const stafObj = (snapStaf && typeof snapStaf.exists === 'function' && snapStaf.exists()) ? window.__izyNormStafMap(snapStaf.val() || {}) : {};
         const rawData = (snapJadwal && typeof snapJadwal.exists === 'function' && snapJadwal.exists()) ? snapJadwal.val() : null;
 
         if (!rawData || typeof rawData !== 'object') {
@@ -18872,8 +18892,8 @@ ${bodyHtml}
 
         const kamusGuru = {};
         Object.values(stafObj).forEach(data => {
-          if (data && data.namaAsli && data.id) {
-            kamusGuru[String(data.namaAsli).trim()] = String(data.id).trim();
+          if (data && (data.namaAsli || data.namaUstadz) && (data.kodeUstadz || data.id)) {
+            kamusGuru[String(data.namaAsli || data.namaUstadz).trim()] = String(data.kodeUstadz || data.id).trim();
           }
         });
 
@@ -21675,8 +21695,8 @@ ${bodyHtml}
             const allowed = new Set();
             collectAllowedFromCache(allowed);
             if (allowed.size === 0 || !allowed.has(inputClean)) {
-              const snap = await apiGet("biodata", "password_staf");
-              const obj = (snap && typeof snap.exists === 'function' && snap.exists()) ? (snap.val() || {}) : {};
+              const snap = await apiGet("biodata", "identitas_staf");
+              const obj = (snap && typeof snap.exists === 'function' && snap.exists()) ? window.__izyNormStafMap(snap.val() || {}) : {};
               collectAllowedFromObj(obj, allowed);
             }
             if (allowed.size === 0) {
@@ -22008,7 +22028,7 @@ ${bodyHtml}
       }
       const dataJam = rootData.jam_mapel || {};
       const dataMapel = rootData.mapel || {};
-      const pd = rootData.password_staf || {};
+      const pd = window.__izyNormStafMap(rootData.identitas_staf || {});
       
       let ml = [];
       let daftarSantriAll = [];
@@ -22036,12 +22056,23 @@ ${bodyHtml}
               window.inboxDataFotoProfil[sFormat] = String(obj.fotoProfil).trim();
             }
 
+            const _pcFilled = (val) => {
+              const v = String(val || "").trim();
+              return v !== "" && v !== "-" && v.toLowerCase() !== "null" && v.toLowerCase() !== "undefined";
+            };
             if (u && u !== "-" && u !== "") {
               if (!dataHalaqoh[u]) dataHalaqoh[u] = [];
               if (!dataHalaqoh[u].includes(sFormat)) dataHalaqoh[u].push(sFormat);
               if (!window.halaqohMapping[u]) window.halaqohMapping[u] = [];
               if (!window.halaqohMapping[u].includes(sFormat)) window.halaqohMapping[u].push(sFormat);
               if (!listHalaqohUstadz.includes(u)) listHalaqohUstadz.push(u);
+              // Khusus Absensi KST & Setoran Tahfizh: hanya tampil jika Tarik Anggota lengkap (Halaqoh + Musyrif + Asrama)
+              if (_pcFilled(u) && _pcFilled(obj.musyrif) && _pcFilled(obj.asrama)) {
+                if (!dataHalaqohLengkap[u]) dataHalaqohLengkap[u] = [];
+                if (!dataHalaqohLengkap[u].includes(sFormat)) dataHalaqohLengkap[u].push(sFormat);
+                if (!window.halaqohLengkapMapping[u]) window.halaqohLengkapMapping[u] = [];
+                if (!window.halaqohLengkapMapping[u].includes(sFormat)) window.halaqohLengkapMapping[u].push(sFormat);
+              }
             }
           }
 
@@ -22074,7 +22105,7 @@ ${bodyHtml}
           }
 
           for (let key in obj) {
-            if (key !== 'jam_mapel' && key !== 'mapel' && key !== 'password_staf' && key !== 'profil_lembaga' && typeof obj[key] === 'object' && obj[key] !== null) {
+            if (key !== 'jam_mapel' && key !== 'mapel' && key !== 'profil_lembaga' && typeof obj[key] === 'object' && obj[key] !== null) {
               scanBiodataRoot(obj[key]);
             }
           }
@@ -22241,7 +22272,7 @@ ${bodyHtml}
       });
 
       daftarHalaqohUnik.forEach(x => {
-        if (!window.__izyIsStafInactive(x)) {
+        if (!window.__izyIsStafInactive(x) && window.halaqohLengkapMapping[x] && window.halaqohLengkapMapping[x].length > 0) {
           elUstadz.appendChild(new Option(x, x));
           elKstUstadz.appendChild(new Option(x, x));
         }
@@ -28765,8 +28796,8 @@ let inboxSesiAktifNamaID = "";
       // Pastikan password staf terbaru sudah tersedia
       if (!globalPasswordStaf || Object.keys(globalPasswordStaf).length === 0) {
         try {
-          const snap = await apiGet('biodata', 'password_staf');
-          const pd = snap && typeof snap.val === 'function' ? snap.val() : {};
+          const snap = await apiGet('biodata', 'identitas_staf');
+          const pd = snap && typeof snap.val === 'function' ? window.__izyNormStafMap(snap.val()) : {};
           for (const k in pd) {
             if (pd[k]?.password !== undefined) {
               const pStr = String(pd[k].password).trim();
@@ -29633,13 +29664,19 @@ let inboxSesiAktifNamaID = "";
   function ambilPasswordStaf(cb){
     try {
       var app;
-      fetch(window.WORKER_PROXY_URL, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({db:"biodata",action:"get",path:"password_staf"})}).then(function(r){return r.json();}).then(function(resp){
-        var obj = (resp && resp.data) || {};
+      fetch(window.WORKER_PROXY_URL, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({db:"biodata",action:"get",path:"identitas_staf"})}).then(function(r){return r.json();}).then(function(resp){
+        var raw = (resp && resp.data) || {};
+        var obj = window.__izyNormStafMap ? window.__izyNormStafMap(raw) : raw;
         var allowed = [];
-        ADMIN_KEYS.forEach(function(k){
+        var normAdm = function(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+        var admNormSet = ADMIN_KEYS.map(normAdm);
+        Object.keys(obj).forEach(function(k){
           var v = obj[k];
-          if(v && typeof v === 'object'){ if(v.password) allowed.push(String(v.password)); }
-          else if(typeof v === 'string' && v.trim() !== '') allowed.push(v);
+          if(!v || typeof v !== 'object' || !v.password) return;
+          var nm = v.namaAsli || v.namaUstadz || k;
+          if(ADMIN_KEYS.indexOf(k) !== -1 || admNormSet.indexOf(normAdm(nm)) !== -1){
+            allowed.push(String(v.password));
+          }
         });
         cb(allowed);
       }).catch(function(){ cb([]); });
@@ -30565,7 +30602,7 @@ let inboxSesiAktifNamaID = "";
     }
   }
 
-  // Otorisasi Password KHUSUS Ust. Nur Walad (sinkron dengan password_staf di Firebase via WORKER_PROXY_URL)
+  // Otorisasi Password KHUSUS Ust. Nur Walad (sinkron dengan identitas_staf di Firebase via WORKER_PROXY_URL)
   async function verifikasiAdminNurWalad() {
     if (_galeriAdminUnlocked) return true;
     const { value: ok } = await Swal.fire({
@@ -30591,9 +30628,9 @@ let inboxSesiAktifNamaID = "";
           const resp = await fetch(proxyUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ db: 'biodata', action: 'get', path: 'password_staf' })
+            body: JSON.stringify({ db: 'biodata', action: 'get', path: 'identitas_staf' })
           }).then(r => r.json());
-          const obj = (resp && resp.data) || {};
+          const obj = window.__izyNormStafMap ? window.__izyNormStafMap((resp && resp.data) || {}) : ((resp && resp.data) || {});
           const candidateKeys = [
             'Ust_ Nur Walad, S_Pd_I_, C_PQI_, C_EQL_',
             'UUst_ Nur Walad, S_Pd_I_, C_PQI_, C_EQL_',
@@ -32129,7 +32166,7 @@ let inboxSesiAktifNamaID = "";
     Swal.fire({ title: 'Menyimpan password...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
     try {
-      const node = _currentUser.role === 'guru' ? 'password_staf' : 'password_santri';
+      const node = _currentUser.role === 'guru' ? 'identitas_staf' : 'password_santri';
       const proxyUrl = window.WORKER_PROXY_URL || 'https://proxy-biodata-jurnal.nurwalad88.workers.dev/';
 
       const resGet = await fetch(proxyUrl, {
@@ -32138,7 +32175,8 @@ let inboxSesiAktifNamaID = "";
         body: JSON.stringify({ db: 'biodata', action: 'get', path: node })
       }).then(r => r.json());
 
-      const nodeData = (resGet && resGet.data) ? resGet.data : {};
+      const rawNodeData = (resGet && resGet.data) ? resGet.data : {};
+      const nodeData = (_currentUser.role === 'guru' && window.__izyNormStafMap) ? window.__izyNormStafMap(rawNodeData) : rawNodeData;
       const targetNorm = normKey(_currentUser.nama);
       let foundKey = null;
       let foundVal = null;
@@ -32283,7 +32321,7 @@ let inboxSesiAktifNamaID = "";
       }).then(r => r.json()).then(r => (r && r.data) ? r.data : {});
 
       const [passStaf, passSantri, idStaf, idSantri] = await Promise.all([
-        fetchPath('password_staf'),
+        fetchPath('identitas_staf').then(d => window.__izyNormStafMap ? window.__izyNormStafMap(d) : d),
         fetchPath('password_santri'),
         fetchPath('identitas_staf'),
         fetchPath('identitas_santri')
