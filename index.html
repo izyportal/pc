@@ -294,14 +294,24 @@
     });
     return out;
   };
+  window.__izyToTitleCase = function(str) {
+    const s = String(str || '').trim().replace(/\s+/g, ' ');
+    if (!s) return '';
+    // Jika sudah huruf campuran (bukan KAPITAL semua), biarkan seperti aslinya
+    if (s !== s.toUpperCase()) return s;
+    return s.toLowerCase().replace(/(^|[\s\-/.(])([a-z])/g, function(_, p, c) {
+      return p + c.toUpperCase();
+    });
+  };
   window.__izyNormSantriPassMap = function(raw) {
     const out = {};
     if (!raw || typeof raw !== 'object') return out;
     Object.keys(raw).forEach(k => {
       const v = raw[k];
       if (!v || typeof v !== 'object') return;
-      const nama = String(v.namaSantri || v.namaAsli || v.nama || '').trim();
-      if (!nama) return;
+      const rawNama = String(v.namaAsli || v.namaSantri || v.nama || '').trim();
+      if (!rawNama) return;
+      const nama = window.__izyToTitleCase(rawNama);
       out[k] = Object.assign({}, v, {
         namaAsli: nama,
         namaSantri: nama,
@@ -309,6 +319,19 @@
       });
     });
     return out;
+  };
+  window.__izyFindSantriKey = function(raw, namaTarget) {
+    if (!raw || typeof raw !== 'object') return null;
+    const targetLow = String(namaTarget || '').trim().toLowerCase();
+    const targetNorm = targetLow.replace(/[^a-z0-9]/g, '');
+    for (const k of Object.keys(raw)) {
+      const v = raw[k];
+      if (!v || typeof v !== 'object') continue;
+      const nLow = String(v.namaSantri || v.namaAsli || v.nama || '').trim().toLowerCase();
+      const nNorm = nLow.replace(/[^a-z0-9]/g, '');
+      if (nLow && (nLow === targetLow || nNorm === targetNorm)) return k;
+    }
+    return null;
   };
   window.__izyProxyCallWorker = callWorker;
   window.__izyWrapFirebaseCompat = function () {
@@ -2373,6 +2396,10 @@
             <button id="tabBtnPengembanganDiri" onclick="pindahMenu('pengembanganDiri')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2">
               <i class="fa-solid fa-award w-4 text-center"></i> Pengembangan Diri
             </button>
+            <button id="tabBtnTarikAnggota" onclick="pindahMenu('tarikAnggota')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2 justify-between">
+              <span class="flex items-center gap-2"><i class="fa-solid fa-user-plus w-4 text-center"></i> Tarik Anggota</span>
+              <span id="ta_sidebarPendingBadge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-teal-950 text-[9px] font-black leading-none">0</span>
+            </button>
           </div>
         </div>
 
@@ -2481,6 +2508,12 @@
             </button>
             <button id="tabBtnRekapAmalYaumi" onclick="pindahMenu('rekapAmalYaumi')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2">
               <i class="fa-solid fa-chart-pie w-4 text-center"></i> Rekap Amal Yaumi
+            </button>
+            <button id="tabBtnAnggotaAsrama" onclick="pindahMenu('anggotaAsrama')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2">
+              <i class="fa-solid fa-bed w-4 text-center"></i> Anggota Asrama
+            </button>
+            <button id="tabBtnAnggotaHalaqoh" onclick="pindahMenu('anggotaHalaqoh')" class="nav-btn w-full text-left p-2 rounded-lg text-xs font-semibold text-teal-200 flex items-center gap-2">
+              <i class="fa-solid fa-book-quran w-4 text-center"></i> Anggota Halaqoh
             </button>
           </div>
         </div>
@@ -7623,6 +7656,514 @@
             </div>
           </section>
 
+
+          <!-- ========================================== -->
+          <!-- PANEL: TARIK ANGGOTA (INPUT PENGASUH - PC) -->
+          <!-- ========================================== -->
+          <section id="panelTarikAnggota" class="w-full hidden animate-[fadeIn_0.3s_ease-in-out]">
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden min-h-[calc(100vh-4.5rem)] flex flex-col">
+              <!-- Executive Header -->
+              <div class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-700 px-5 py-3 flex flex-wrap justify-between items-center gap-3 text-white shrink-0">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-user-plus text-sm text-emerald-200"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-xs md:text-sm font-black tracking-widest uppercase">Tarik Anggota Santri</h2>
+                    <p class="text-[10px] text-teal-100 font-medium">Penarikan anggota halaqoh, musyrif asrama, dan persetujuan perpindahan santri</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button type="button" onclick="pindahMenu('anggotaHalaqoh')" class="bg-white/10 hover:bg-white text-white hover:text-teal-900 px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 cursor-pointer border border-white/20">
+                    <i class="fa-solid fa-book-quran"></i> Anggota Halaqoh
+                  </button>
+                  <button type="button" onclick="pindahMenu('anggotaAsrama')" class="bg-white/10 hover:bg-white text-white hover:text-teal-900 px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 cursor-pointer border border-white/20">
+                    <i class="fa-solid fa-bed"></i> Anggota Asrama
+                  </button>
+                  <button type="button" id="ta_btnRefresh" onclick="window.ta_loadAll(true)" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-rotate"></i> Refresh
+                  </button>
+                </div>
+              </div>
+
+              <!-- Horizontal Desktop Tab Bar -->
+              <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="inline-flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm gap-1">
+                  <button type="button" data-ta-tab="halaqoh" onclick="window.ta_switchTab('halaqoh')" class="ta-pc-tab active px-4 py-2 rounded-lg text-xs font-extrabold transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-book-quran"></i> Tarik Halaqoh
+                  </button>
+                  <button type="button" data-ta-tab="musyrif" onclick="window.ta_switchTab('musyrif')" class="ta-pc-tab px-4 py-2 rounded-lg text-xs font-extrabold transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-bed"></i> Tarik Musyrif
+                  </button>
+                  <button type="button" data-ta-tab="proses" onclick="window.ta_switchTab('proses')" class="ta-pc-tab px-4 py-2 rounded-lg text-xs font-extrabold transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-list-check"></i> Proses Persetujuan
+                    <span id="ta_tabProsesBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-teal-950 text-[10px] font-black leading-none">0</span>
+                  </button>
+                </div>
+                <div class="text-[11px] font-bold text-slate-500 flex items-center gap-2">
+                  <i class="fa-regular fa-clock text-teal-700"></i>
+                  <span id="ta_headerClock" class="font-mono text-teal-900">Memuat waktu WIB...</span>
+                </div>
+              </div>
+
+              <!-- Body Content -->
+              <div class="p-5 flex-1 bg-slate-50/60">
+                <!-- TAB 1: HALAQOH (2-Column Desktop Layout) -->
+                <div id="ta_panel_halaqoh" class="ta-pc-panel">
+                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <!-- Form Card -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                      <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center shrink-0">
+                          <i class="fa-solid fa-book-quran text-base"></i>
+                        </div>
+                        <div>
+                          <h3 class="text-sm font-black text-teal-950 uppercase tracking-wide">Penarikan Anggota Halaqoh</h3>
+                          <p class="text-[11px] text-slate-500">Pilih muhafizh tujuan dan santri yang akan ditarik ke halaqoh.</p>
+                        </div>
+                      </div>
+
+                      <div class="space-y-4">
+                        <div>
+                          <label for="ta_h_staf" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Pilih Muhafizh Halaqoh</label>
+                          <select id="ta_h_staf" onchange="window.ta_onSantriChange('h')" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 bg-white outline-none font-bold text-slate-800">
+                            <option value="">-- Memuat Data Guru... --</option>
+                          </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                          <div class="md:col-span-5">
+                            <label for="ta_h_searchSantri" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Cari Nama / Kelas</label>
+                            <div class="relative">
+                              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                              <input type="text" id="ta_h_searchSantri" oninput="window.ta_filterSantriSelect('h')" placeholder="Ketik nama atau kelas..." class="w-full pl-8 pr-3 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 bg-white outline-none font-medium" />
+                            </div>
+                          </div>
+                          <div class="md:col-span-7">
+                            <label for="ta_h_santri" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Pilih Nama Santri</label>
+                            <select id="ta_h_santri" onchange="window.ta_onSantriChange('h')" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 bg-white outline-none font-bold text-slate-800">
+                              <option value="">-- Pilih Nama Santri --</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label for="ta_h_kelas" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Kelas Santri</label>
+                            <input type="text" id="ta_h_kelas" readonly placeholder="-" class="w-full p-2.5 text-xs border border-slate-200 rounded-xl bg-slate-100 text-slate-700 font-bold outline-none" />
+                          </div>
+                          <div>
+                            <label for="ta_h_datetime" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Tanggal &amp; Waktu (WIB)</label>
+                            <input type="text" id="ta_h_datetime" readonly class="w-full p-2.5 text-xs border border-slate-200 rounded-xl bg-slate-100 text-slate-700 font-mono font-bold outline-none" />
+                          </div>
+                        </div>
+
+                        <div class="pt-2">
+                          <button type="button" onclick="window.ta_submitHalaqoh()" class="w-full py-3 bg-gradient-to-r from-teal-800 to-emerald-700 hover:from-teal-900 hover:to-emerald-800 text-white font-black rounded-xl shadow transition text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-lock"></i> Tarik Sekarang
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Preview & Info Column -->
+                    <div class="lg:col-span-5 space-y-4">
+                      <div id="ta_h_preview" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="text-center py-6 text-slate-400">
+                          <i class="fa-regular fa-id-card text-3xl mb-2 text-slate-300"></i>
+                          <p class="text-xs font-bold text-slate-500">Status Santri Saat Ini</p>
+                          <p class="text-[11px] mt-1">Pilih nama santri di sebelah kiri untuk melihat halaqoh, musyrif, dan asrama saat ini.</p>
+                        </div>
+                      </div>
+
+                      <div class="bg-teal-50/70 rounded-2xl border border-teal-200 p-4 text-[11px] text-teal-950 space-y-2">
+                        <div class="font-black uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
+                          <i class="fa-solid fa-circle-info"></i> Alur Penarikan Halaqoh
+                        </div>
+                        <ul class="list-disc pl-4 space-y-1 text-slate-700 font-medium">
+                          <li>Jika santri <b>belum memiliki</b> muhafizh halaqoh, data langsung tersimpan setelah verifikasi password muhafizh tujuan.</li>
+                          <li>Jika santri <b>sudah terdaftar</b> pada muhafizh lain, sistem otomatis mengirim permintaan ke tab <b>Proses Persetujuan</b> untuk disetujui pengasuh asal.</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 2: MUSYRIF (2-Column Desktop Layout) -->
+                <div id="ta_panel_musyrif" class="ta-pc-panel hidden">
+                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <!-- Form Card -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                      <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                        <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-700 border border-violet-100 flex items-center justify-center shrink-0">
+                          <i class="fa-solid fa-bed text-base"></i>
+                        </div>
+                        <div>
+                          <h3 class="text-sm font-black text-teal-950 uppercase tracking-wide">Penarikan Anggota Musyrif Asrama</h3>
+                          <p class="text-[11px] text-slate-500">Pilih musyrif tujuan, nama santri, dan nomor kamar/asrama.</p>
+                        </div>
+                      </div>
+
+                      <div class="space-y-4">
+                        <div>
+                          <label for="ta_m_staf" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Pilih Musyrif Asrama</label>
+                          <select id="ta_m_staf" onchange="window.ta_onSantriChange('m')" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 bg-white outline-none font-bold text-slate-800">
+                            <option value="">-- Memuat Data Guru... --</option>
+                          </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                          <div class="md:col-span-5">
+                            <label for="ta_m_searchSantri" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Cari Nama / Kelas</label>
+                            <div class="relative">
+                              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                              <input type="text" id="ta_m_searchSantri" oninput="window.ta_filterSantriSelect('m')" placeholder="Ketik nama atau kelas..." class="w-full pl-8 pr-3 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 bg-white outline-none font-medium" />
+                            </div>
+                          </div>
+                          <div class="md:col-span-7">
+                            <label for="ta_m_santri" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Pilih Nama Santri</label>
+                            <select id="ta_m_santri" onchange="window.ta_onSantriChange('m')" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 bg-white outline-none font-bold text-slate-800">
+                              <option value="">-- Pilih Nama Santri --</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div>
+                            <label for="ta_m_kelas" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Kelas Santri</label>
+                            <input type="text" id="ta_m_kelas" readonly placeholder="-" class="w-full p-2.5 text-xs border border-slate-200 rounded-xl bg-slate-100 text-slate-700 font-bold outline-none" />
+                          </div>
+                          <div>
+                            <label for="ta_m_asrama" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">No. Asrama</label>
+                            <select id="ta_m_asrama" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 bg-white outline-none font-bold text-slate-800">
+                              <option value="">-- Pilih Asrama --</option>
+                              <option value="01">01</option>
+                              <option value="02">02</option>
+                              <option value="03">03</option>
+                              <option value="04">04</option>
+                              <option value="05">05</option>
+                              <option value="06">06</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label for="ta_m_datetime" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Waktu (WIB)</label>
+                            <input type="text" id="ta_m_datetime" readonly class="w-full p-2.5 text-xs border border-slate-200 rounded-xl bg-slate-100 text-slate-700 font-mono font-bold outline-none" />
+                          </div>
+                        </div>
+
+                        <div class="pt-2">
+                          <button type="button" onclick="window.ta_submitMusyrif()" class="w-full py-3 bg-gradient-to-r from-teal-800 to-emerald-700 hover:from-teal-900 hover:to-emerald-800 text-white font-black rounded-xl shadow transition text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-lock"></i> Tarik Sekarang
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Preview & Info Column -->
+                    <div class="lg:col-span-5 space-y-4">
+                      <div id="ta_m_preview" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="text-center py-6 text-slate-400">
+                          <i class="fa-regular fa-id-card text-3xl mb-2 text-slate-300"></i>
+                          <p class="text-xs font-bold text-slate-500">Status Santri Saat Ini</p>
+                          <p class="text-[11px] mt-1">Pilih nama santri di sebelah kiri untuk melihat halaqoh, musyrif, dan asrama saat ini.</p>
+                        </div>
+                      </div>
+
+                      <div class="bg-violet-50/70 rounded-2xl border border-violet-200 p-4 text-[11px] text-slate-800 space-y-2">
+                        <div class="font-black uppercase tracking-wider text-violet-800 flex items-center gap-1.5">
+                          <i class="fa-solid fa-circle-info"></i> Alur Penarikan Musyrif Asrama
+                        </div>
+                        <ul class="list-disc pl-4 space-y-1 text-slate-700 font-medium">
+                          <li>Pastikan <b>No. Asrama</b> (01–06) sudah dipilih sebelum menekan <b>Tarik Sekarang</b>.</li>
+                          <li>Jika santri sudah memiliki musyrif asrama lain, pengajuan akan masuk ke tab <b>Proses Persetujuan</b> untuk disetujui musyrif asal.</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 3: PROSES PERSETUJUAN (Desktop Table Layout) -->
+                <div id="ta_panel_proses" class="ta-pc-panel hidden space-y-4">
+                  <!-- KPI Row -->
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button type="button" id="ta_p_stat_all" onclick="window.ta_setProsesFilter('all')" class="ta-pc-kpi active bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                      <div>
+                        <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Semua Menunggu</div>
+                        <div id="ta_p_num_all" class="text-2xl font-black text-amber-600 mt-0.5">0</div>
+                      </div>
+                      <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i class="fa-solid fa-hourglass-half text-lg"></i>
+                      </div>
+                    </button>
+                    <button type="button" id="ta_p_stat_halaqoh" onclick="window.ta_setProsesFilter('halaqoh')" class="ta-pc-kpi bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                      <div>
+                        <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Pindah Halaqoh</div>
+                        <div id="ta_p_num_halaqoh" class="text-2xl font-black text-sky-700 mt-0.5">0</div>
+                      </div>
+                      <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                        <i class="fa-solid fa-book-quran text-lg"></i>
+                      </div>
+                    </button>
+                    <button type="button" id="ta_p_stat_musyrif" onclick="window.ta_setProsesFilter('musyrif')" class="ta-pc-kpi bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                      <div>
+                        <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Pindah Musyrif</div>
+                        <div id="ta_p_num_musyrif" class="text-2xl font-black text-violet-700 mt-0.5">0</div>
+                      </div>
+                      <div class="w-11 h-11 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center">
+                        <i class="fa-solid fa-bed text-lg"></i>
+                      </div>
+                    </button>
+                  </div>
+
+                  <!-- Filter Bar -->
+                  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center gap-3">
+                    <div class="relative flex-1 min-w-[220px]">
+                      <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                      <input type="text" id="ta_p_search" oninput="window.ta_renderProsesList()" placeholder="Cari santri, pengasuh asal, tujuan, atau kelas..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 outline-none font-medium" />
+                    </div>
+                    <select id="ta_p_pengasuh" onchange="window.ta_renderProsesList()" class="py-2 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold text-slate-700 focus:ring-2 focus:ring-teal-600 outline-none min-w-[200px]">
+                      <option value="">-- Semua Pengasuh --</option>
+                    </select>
+                    <select id="ta_p_filterJenis" onchange="window.ta_renderProsesList()" class="py-2 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold text-slate-700 focus:ring-2 focus:ring-teal-600 outline-none">
+                      <option value="">Semua Jenis</option>
+                      <option value="Halaqoh">Halaqoh</option>
+                      <option value="Musyrif">Musyrif</option>
+                    </select>
+                    <div id="ta_p_count" class="text-[11px] font-bold text-slate-500 ml-auto">0 pengajuan menunggu</div>
+                  </div>
+
+                  <!-- Wide Desktop Table -->
+                  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-left border-collapse">
+                        <thead>
+                          <tr class="bg-teal-900 text-white text-[10px] uppercase tracking-wider">
+                            <th class="py-3 px-3 text-center w-12">No</th>
+                            <th class="py-3 px-4">Nama Santri</th>
+                            <th class="py-3 px-3 text-center w-16">Kls</th>
+                            <th class="py-3 px-3 text-center w-24">Jenis</th>
+                            <th class="py-3 px-4">Pengasuh Asal (Pemberi Izin)</th>
+                            <th class="py-3 px-4">Ditarik Oleh</th>
+                            <th class="py-3 px-3 text-center w-24">Asrama</th>
+                            <th class="py-3 px-3">Waktu Pengajuan</th>
+                            <th class="py-3 px-4 text-center w-44">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody id="ta_p_tbody" class="divide-y divide-slate-100 text-xs">
+                          <tr><td colspan="9" class="py-10 text-center text-slate-400 font-semibold">Memuat daftar pengajuan...</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ========================================== -->
+          <!-- PANEL: ANGGOTA ASRAMA (REKAP PENGASUH - PC)-->
+          <!-- ========================================== -->
+          <section id="panelAnggotaAsrama" class="w-full hidden animate-[fadeIn_0.3s_ease-in-out]">
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden min-h-[calc(100vh-4.5rem)] flex flex-col">
+              <div class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-700 px-5 py-3 flex flex-wrap justify-between items-center gap-3 text-white shrink-0">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-bed text-sm text-emerald-200"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-xs md:text-sm font-black tracking-widest uppercase">Rekap Anggota Asrama</h2>
+                    <p class="text-[10px] text-teal-100 font-medium">Distribusi santri aktif berdasarkan musyrif asrama &amp; status penempatan kamar</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button type="button" onclick="window.ang_shareWA('asrama')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                    <i class="fa-brands fa-whatsapp text-xs"></i> Kirim WA
+                  </button>
+                  <button type="button" onclick="window.ang_loadData('asrama', true)" class="bg-white/15 hover:bg-white text-white hover:text-teal-900 px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 cursor-pointer border border-white/20">
+                    <i class="fa-solid fa-rotate"></i> Refresh
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-5 flex-1 flex flex-col gap-4 bg-slate-50/60">
+                <!-- 3 KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <button type="button" id="ang_asrama_kpi_group" onclick="window.ang_setTab('asrama', 'group')" class="ang-pc-kpi is-active bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                    <div>
+                      <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Total Santri Aktif</div>
+                      <div id="ang_asrama_total" class="text-2xl font-black text-teal-900 mt-0.5">0</div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                      <i class="fa-solid fa-users text-lg"></i>
+                    </div>
+                  </button>
+                  <button type="button" id="ang_asrama_kpi_sudah" onclick="window.ang_setTab('asrama', 'sudah')" class="ang-pc-kpi bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                    <div>
+                      <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Sudah Ada Musyrif</div>
+                      <div class="flex items-baseline gap-2 mt-0.5">
+                        <span id="ang_asrama_sudah" class="text-2xl font-black text-emerald-700">0</span>
+                        <span id="ang_asrama_pct_sudah" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0%</span>
+                      </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                      <i class="fa-solid fa-user-check text-lg"></i>
+                    </div>
+                  </button>
+                  <button type="button" id="ang_asrama_kpi_belum" onclick="window.ang_setTab('asrama', 'belum')" class="ang-pc-kpi bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                    <div>
+                      <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Belum Ada Musyrif</div>
+                      <div class="flex items-baseline gap-2 mt-0.5">
+                        <span id="ang_asrama_belum" class="text-2xl font-black text-rose-600">0</span>
+                        <span id="ang_asrama_pct_belum" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-600">0%</span>
+                      </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                      <i class="fa-solid fa-user-clock text-lg"></i>
+                    </div>
+                  </button>
+                </div>
+
+                <!-- Tab & Filter Toolbar -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1 flex-wrap">
+                    <button type="button" id="ang_asrama_tab_group" onclick="window.ang_setTab('asrama', 'group')" class="ang-pc-tab active px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Per Musyrif</button>
+                    <button type="button" id="ang_asrama_tab_sudah" onclick="window.ang_setTab('asrama', 'sudah')" class="ang-pc-tab px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Sudah Memiliki Musyrif Asrama</button>
+                    <button type="button" id="ang_asrama_tab_belum" onclick="window.ang_setTab('asrama', 'belum')" class="ang-pc-tab px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Belum Memiliki Musyrif Asrama</button>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[260px]">
+                    <div class="relative flex-1 max-w-xs min-w-[180px]">
+                      <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                      <input type="text" id="ang_asrama_search" oninput="window.ang_render('asrama')" placeholder="Cari nama santri / musyrif..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 outline-none font-medium" />
+                    </div>
+                    <select id="ang_asrama_gender" onchange="window.ang_render('asrama')" class="py-1.5 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold text-slate-700 focus:ring-2 focus:ring-teal-600 outline-none">
+                      <option value="ALL">L / P</option>
+                      <option value="Putra">Putra</option>
+                      <option value="Putri">Putri</option>
+                    </select>
+                    <select id="ang_asrama_kelas" onchange="window.ang_render('asrama')" class="py-1.5 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold text-slate-700 focus:ring-2 focus:ring-teal-600 outline-none">
+                      <option value="ALL">Semua Kls</option>
+                      <option value="7">Kelas 7</option>
+                      <option value="8">Kelas 8</option>
+                      <option value="9">Kelas 9</option>
+                      <option value="10">Kelas 10</option>
+                      <option value="11">Kelas 11</option>
+                      <option value="12">Kelas 12</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between px-1">
+                  <div id="ang_asrama_info" class="text-xs font-bold text-slate-600">Memuat data...</div>
+                </div>
+
+                <div id="ang_asrama_content" class="flex-1"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ========================================== -->
+          <!-- PANEL: ANGGOTA HALAQOH (REKAP PENGASUH -PC)-->
+          <!-- ========================================== -->
+          <section id="panelAnggotaHalaqoh" class="w-full hidden animate-[fadeIn_0.3s_ease-in-out]">
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden min-h-[calc(100vh-4.5rem)] flex flex-col">
+              <div class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-700 px-5 py-3 flex flex-wrap justify-between items-center gap-3 text-white shrink-0">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-book-quran text-sm text-emerald-200"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-xs md:text-sm font-black tracking-widest uppercase">Rekap Anggota Halaqoh</h2>
+                    <p class="text-[10px] text-teal-100 font-medium">Distribusi santri aktif berdasarkan muhafizh / musyrif halaqoh tahfizh</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button type="button" onclick="window.ang_shareWA('halaqoh')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                    <i class="fa-brands fa-whatsapp text-xs"></i> Kirim WA
+                  </button>
+                  <button type="button" onclick="window.ang_loadData('halaqoh', true)" class="bg-white/15 hover:bg-white text-white hover:text-teal-900 px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider transition flex items-center gap-1.5 cursor-pointer border border-white/20">
+                    <i class="fa-solid fa-rotate"></i> Refresh
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-5 flex-1 flex flex-col gap-4 bg-slate-50/60">
+                <!-- 3 KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <button type="button" id="ang_halaqoh_kpi_group" onclick="window.ang_setTab('halaqoh', 'group')" class="ang-pc-kpi is-active bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                    <div>
+                      <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Total Santri Aktif</div>
+                      <div id="ang_halaqoh_total" class="text-2xl font-black text-teal-900 mt-0.5">0</div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                      <i class="fa-solid fa-users text-lg"></i>
+                    </div>
+                  </button>
+                  <button type="button" id="ang_halaqoh_kpi_sudah" onclick="window.ang_setTab('halaqoh', 'sudah')" class="ang-pc-kpi bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                    <div>
+                      <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Sudah Ada Musyrif</div>
+                      <div class="flex items-baseline gap-2 mt-0.5">
+                        <span id="ang_halaqoh_sudah" class="text-2xl font-black text-emerald-700">0</span>
+                        <span id="ang_halaqoh_pct_sudah" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0%</span>
+                      </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                      <i class="fa-solid fa-user-check text-lg"></i>
+                    </div>
+                  </button>
+                  <button type="button" id="ang_halaqoh_kpi_belum" onclick="window.ang_setTab('halaqoh', 'belum')" class="ang-pc-kpi bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between text-left transition cursor-pointer">
+                    <div>
+                      <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Belum Ada Musyrif</div>
+                      <div class="flex items-baseline gap-2 mt-0.5">
+                        <span id="ang_halaqoh_belum" class="text-2xl font-black text-rose-600">0</span>
+                        <span id="ang_halaqoh_pct_belum" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-600">0%</span>
+                      </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                      <i class="fa-solid fa-user-clock text-lg"></i>
+                    </div>
+                  </button>
+                </div>
+
+                <!-- Tab & Filter Toolbar -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1 flex-wrap">
+                    <button type="button" id="ang_halaqoh_tab_group" onclick="window.ang_setTab('halaqoh', 'group')" class="ang-pc-tab active px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Per Musyrif</button>
+                    <button type="button" id="ang_halaqoh_tab_sudah" onclick="window.ang_setTab('halaqoh', 'sudah')" class="ang-pc-tab px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Sudah Memiliki Musyrif Halaqoh</button>
+                    <button type="button" id="ang_halaqoh_tab_belum" onclick="window.ang_setTab('halaqoh', 'belum')" class="ang-pc-tab px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Belum Memiliki Musyrif Halaqoh</button>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[260px]">
+                    <div class="relative flex-1 max-w-xs min-w-[180px]">
+                      <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                      <input type="text" id="ang_halaqoh_search" oninput="window.ang_render('halaqoh')" placeholder="Cari nama santri / musyrif..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 outline-none font-medium" />
+                    </div>
+                    <select id="ang_halaqoh_gender" onchange="window.ang_render('halaqoh')" class="py-1.5 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold text-slate-700 focus:ring-2 focus:ring-teal-600 outline-none">
+                      <option value="ALL">L / P</option>
+                      <option value="Putra">Putra</option>
+                      <option value="Putri">Putri</option>
+                    </select>
+                    <select id="ang_halaqoh_kelas" onchange="window.ang_render('halaqoh')" class="py-1.5 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold text-slate-700 focus:ring-2 focus:ring-teal-600 outline-none">
+                      <option value="ALL">Semua Kls</option>
+                      <option value="7">Kelas 7</option>
+                      <option value="8">Kelas 8</option>
+                      <option value="9">Kelas 9</option>
+                      <option value="10">Kelas 10</option>
+                      <option value="11">Kelas 11</option>
+                      <option value="12">Kelas 12</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between px-1">
+                  <div id="ang_halaqoh_info" class="text-xs font-bold text-slate-600">Memuat data...</div>
+                </div>
+
+                <div id="ang_halaqoh_content" class="flex-1"></div>
+              </div>
+            </div>
+          </section>
+
           <!-- ========================================== -->
           <!-- PANEL INPUT KEUANGAN (BENDAHARA)           -->
           <!-- ========================================== -->
@@ -9197,13 +9738,13 @@
       inputKeuangan: 'menuBendahara', saldoKeuangan: 'menuBendahara', tunggakanSpp: 'menuBendahara', tunggakanPangkal: 'menuBendahara', tunggakanDaftar: 'menuBendahara', kasMasuk: 'menuBendahara', kasKeluar: 'menuBendahara', gajiStaf: 'menuBendahara',
       inputSoal: 'menuInput', inputKbm: 'menuInput', nilaiKbm: 'menuInput', nilaiLintasMinat: 'menuInput', nilaiLisan: 'menuInput', absenKbm: 'menuInput',
       setoran: 'menuInputTahfizh', absenKst: 'menuInputTahfizh', inputTasmi: 'menuInputTahfizh', nilaiUjianTahfizh: 'menuInputTahfizh',
-      adab: 'menuInputPengasuh', inputAmalYaumi: 'menuInputPengasuh', pengembanganDiri: 'menuInputPengasuh',
+      adab: 'menuInputPengasuh', inputAmalYaumi: 'menuInputPengasuh', pengembanganDiri: 'menuInputPengasuh', tarikAnggota: 'menuInputPengasuh',
       daftarSoal: 'menuRekap', cekBankSoal: 'menuRekap', rekapKbm: 'menuRekap', cekJurnal: 'menuRekap',
       rekapNilai: 'menuRekap', nilaiRataAkademik: 'menuRekap', rekapAbsenKbm: 'menuRekap',
       rekapKinerja: 'menuRekap', cekInputNilai: 'menuRekap', rekapPrestasi: 'menuRekap',
       rankingKelas: 'menuRekap', rosterMapel: 'menuRekap', cetakRapor: 'menuRekap',
       rekapTahfizh: 'menuRekapTahfizh', rekapTasmi: 'menuRekapTahfizh', capaianTahfizh: 'menuRekapTahfizh', belumSetoran: 'menuRekapTahfizh', hasilUjianTahfizh: 'menuRekapTahfizh',
-      rekapAdab: 'menuRekapPengasuh', klasemenAdab: 'menuRekapPengasuh', rekapAmalYaumi: 'menuRekapPengasuh'
+      rekapAdab: 'menuRekapPengasuh', klasemenAdab: 'menuRekapPengasuh', rekapAmalYaumi: 'menuRekapPengasuh', anggotaAsrama: 'menuRekapPengasuh', anggotaHalaqoh: 'menuRekapPengasuh'
     };
 
     const IZY_VALID_MENUS = new Set([
@@ -9213,7 +9754,7 @@
       'rekapKinerja', 'cekInputNilai', 'cekJurnal', 'rekapPrestasi', 'profilData',
       'rosterMapel', 'rankingKelas', 'klasemenAdab', 'rekapTasmi', 'inputTasmi', 'nilaiUjianTahfizh',
       'capaianTahfizh', 'belumSetoran', 'hasilUjianTahfizh', 'download', 'inbox', 'ujian', 'kontrolUjian',
-      'kaldik', 'daftar', 'galeri', 'nilaiRataAkademik', 'cetakRapor', 'inputAmalYaumi', 'pengembanganDiri', 'rekapAmalYaumi', 'inputKeuangan', 'saldoKeuangan', 'tunggakanSpp', 'tunggakanPangkal', 'tunggakanDaftar', 'kasMasuk', 'kasKeluar', 'gajiStaf', 'kontrolKeringanan'
+      'kaldik', 'daftar', 'galeri', 'nilaiRataAkademik', 'cetakRapor', 'inputAmalYaumi', 'pengembanganDiri', 'tarikAnggota', 'rekapAmalYaumi', 'anggotaAsrama', 'anggotaHalaqoh', 'inputKeuangan', 'saldoKeuangan', 'tunggakanSpp', 'tunggakanPangkal', 'tunggakanDaftar', 'kasMasuk', 'kasKeluar', 'gajiStaf', 'kontrolKeringanan'
     ]);
 
     let _izyCurrentMenu = 'beranda';
@@ -9263,7 +9804,7 @@
       const panels = [
         'panelBeranda', 'panelInputSoal', 'panelDaftarSoal', 'panelCekBankSoal', 'panelSettingSoal',
         'panelSetoran', 'panelInputKbm', 'panelNilaiKbm', 'panelNilaiLintasMinat', 'panelNilaiLisan', 'panelAbsenKbm', 'panelAbsenKst', 'panelAdab',
-        'panelRekapKbm', 'panelRekapTahfizh', 'panelRekapNilai', 'panelRekapAbsenKbm', 'panelRekapAdab', 'panelRekapKinerja', 'panelCekInputNilai', 'panelCekJurnal', 'panelRekapPrestasi', 'panelProfilData', 'panelRosterMapel', 'panelRankingKelas', 'panelKlasemenAdab', 'panelRekapTasmi', 'panelInputTasmi', 'panelNilaiUjianTahfizh', 'panelCapaianTahfizh', 'panelBelumSetoran', 'panelHasilUjianTahfizh', 'panelDownload', 'panelInbox', 'panelUjian', 'panelKontrolUjian', 'panelKaldik', 'panelDaftar', 'panelGaleri', 'panelControlInput', 'panelNilaiRataAkademik', 'panelCetakRapor', 'panelInputAmalYaumi', 'panelPengembanganDiri', 'panelRekapAmalYaumi', 'panelInputKeuangan', 'panelSaldoKeuangan', 'panelTunggakanSpp', 'panelTunggakanPangkal', 'panelTunggakanDaftar', 'panelKasMasuk', 'panelKasKeluar', 'panelGajiStaf', 'panelKontrolKeringanan'
+        'panelRekapKbm', 'panelRekapTahfizh', 'panelRekapNilai', 'panelRekapAbsenKbm', 'panelRekapAdab', 'panelRekapKinerja', 'panelCekInputNilai', 'panelCekJurnal', 'panelRekapPrestasi', 'panelProfilData', 'panelRosterMapel', 'panelRankingKelas', 'panelKlasemenAdab', 'panelRekapTasmi', 'panelInputTasmi', 'panelNilaiUjianTahfizh', 'panelCapaianTahfizh', 'panelBelumSetoran', 'panelHasilUjianTahfizh', 'panelDownload', 'panelInbox', 'panelUjian', 'panelKontrolUjian', 'panelKaldik', 'panelDaftar', 'panelGaleri', 'panelControlInput', 'panelNilaiRataAkademik', 'panelCetakRapor', 'panelInputAmalYaumi', 'panelPengembanganDiri', 'panelTarikAnggota', 'panelRekapAmalYaumi', 'panelAnggotaAsrama', 'panelAnggotaHalaqoh', 'panelInputKeuangan', 'panelSaldoKeuangan', 'panelTunggakanSpp', 'panelTunggakanPangkal', 'panelTunggakanDaftar', 'panelKasMasuk', 'panelKasKeluar', 'panelGajiStaf', 'panelKontrolKeringanan'
       ];
       panels.forEach(p => {
         const el = document.getElementById(p);
@@ -9273,7 +9814,7 @@
       const tabs = [
         'tabBtnBeranda', 'tabBtnInputSoal', 'tabBtnDaftarSoal', 'tabBtnCekBankSoal', 'tabBtnSettingSoal',
         'tabBtnSetoran', 'tabBtnInputKbm', 'tabBtnNilaiKbm', 'tabBtnNilaiLintasMinat', 'tabBtnNilaiLisan', 'tabBtnAbsenKbm', 'tabBtnAbsenKst', 'tabBtnAdab',
-        'tabBtnRekapKbm', 'tabBtnRekapTahfizh', 'tabBtnRekapNilai', 'tabBtnRekapAbsenKbm', 'tabBtnRekapAdab', 'tabBtnRekapKinerja', 'tabBtnCekInputNilai', 'tabBtnCekJurnal', 'tabBtnRekapPrestasi', 'tabBtnProfilData', 'tabBtnRosterMapel', 'tabBtnRankingKelas', 'tabBtnKlasemenAdab', 'tabBtnRekapTasmi', 'tabBtnInputTasmi', 'tabBtnNilaiUjianTahfizh', 'tabBtnCapaianTahfizh', 'tabBtnBelumSetoran', 'tabBtnHasilUjianTahfizh', 'tabBtnDownload', 'tabBtnInbox', 'tabBtnUjian', 'tabBtnKontrolUjian', 'tabBtnKaldik', 'tabBtnDaftar', 'tabBtnGaleri', 'tabBtnNilaiRataAkademik', 'tabBtnCetakRapor', 'tabBtnInputAmalYaumi', 'tabBtnPengembanganDiri', 'tabBtnRekapAmalYaumi', 'tabBtnInputKeuangan', 'tabBtnSaldoKeuangan', 'tabBtnTunggakanSpp', 'tabBtnTunggakanPangkal', 'tabBtnTunggakanDaftar', 'tabBtnKasMasuk', 'tabBtnKasKeluar', 'tabBtnGajiStaf', 'tabBtnKontrolKeringanan'
+        'tabBtnRekapKbm', 'tabBtnRekapTahfizh', 'tabBtnRekapNilai', 'tabBtnRekapAbsenKbm', 'tabBtnRekapAdab', 'tabBtnRekapKinerja', 'tabBtnCekInputNilai', 'tabBtnCekJurnal', 'tabBtnRekapPrestasi', 'tabBtnProfilData', 'tabBtnRosterMapel', 'tabBtnRankingKelas', 'tabBtnKlasemenAdab', 'tabBtnRekapTasmi', 'tabBtnInputTasmi', 'tabBtnNilaiUjianTahfizh', 'tabBtnCapaianTahfizh', 'tabBtnBelumSetoran', 'tabBtnHasilUjianTahfizh', 'tabBtnDownload', 'tabBtnInbox', 'tabBtnUjian', 'tabBtnKontrolUjian', 'tabBtnKaldik', 'tabBtnDaftar', 'tabBtnGaleri', 'tabBtnNilaiRataAkademik', 'tabBtnCetakRapor', 'tabBtnInputAmalYaumi', 'tabBtnPengembanganDiri', 'tabBtnTarikAnggota', 'tabBtnRekapAmalYaumi', 'tabBtnAnggotaAsrama', 'tabBtnAnggotaHalaqoh', 'tabBtnInputKeuangan', 'tabBtnSaldoKeuangan', 'tabBtnTunggakanSpp', 'tabBtnTunggakanPangkal', 'tabBtnTunggakanDaftar', 'tabBtnKasMasuk', 'tabBtnKasKeluar', 'tabBtnGajiStaf', 'tabBtnKontrolKeringanan'
       ];
       tabs.forEach(t => {
         const el = document.getElementById(t);
@@ -9506,6 +10047,18 @@
         document.getElementById('tabBtnPengembanganDiri').classList.add('active');
         if (typeof pdSyncHeaderColumns === 'function') pdSyncHeaderColumns();
         if (typeof window.pdLoadDaftarSantri === 'function') window.pdLoadDaftarSantri();
+      } else if (menu === 'tarikAnggota') {
+        document.getElementById('panelTarikAnggota').classList.remove('hidden');
+        document.getElementById('tabBtnTarikAnggota').classList.add('active');
+        if (typeof window.ta_openView === 'function') window.ta_openView();
+      } else if (menu === 'anggotaAsrama') {
+        document.getElementById('panelAnggotaAsrama').classList.remove('hidden');
+        document.getElementById('tabBtnAnggotaAsrama').classList.add('active');
+        if (typeof window.ang_loadData === 'function') window.ang_loadData('asrama', false);
+      } else if (menu === 'anggotaHalaqoh') {
+        document.getElementById('panelAnggotaHalaqoh').classList.remove('hidden');
+        document.getElementById('tabBtnAnggotaHalaqoh').classList.add('active');
+        if (typeof window.ang_loadData === 'function') window.ang_loadData('halaqoh', false);
       } else if (menu === 'rekapAmalYaumi') {
         document.getElementById('panelRekapAmalYaumi').classList.remove('hidden');
         document.getElementById('tabBtnRekapAmalYaumi').classList.add('active');
@@ -35764,6 +36317,1109 @@ Bendahara IZY`;
     } finally {
       if (delBtn) { delBtn.disabled = false; delBtn.textContent = 'Hapus'; }
     }
+  };
+})();
+</script>
+
+
+<style>
+  .ta-pc-tab { color: #475569; background: transparent; }
+  .ta-pc-tab:hover { color: #0f766e; background: #f0fdfa; }
+  .ta-pc-tab.active { background: #0f766e; color: #ffffff; box-shadow: 0 2px 6px rgba(15,118,110,0.22); }
+  .ta-pc-kpi.active, .ang-pc-kpi.is-active { border-color: #0f766e; box-shadow: 0 0 0 2px rgba(15,118,110,0.18); }
+  .ang-pc-tab { color: #475569; background: transparent; }
+  .ang-pc-tab:hover { color: #0f766e; background: #ffffff; }
+  .ang-pc-tab.active { background: #0f766e; color: #ffffff; box-shadow: 0 1px 4px rgba(15,118,110,0.25); }
+</style>
+
+<!-- MODAL VERIFIKASI PASSWORD TARIK ANGGOTA (PC) -->
+<div id="ta_pwdModal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4">
+  <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+    <div class="bg-gradient-to-r from-teal-900 to-teal-700 px-5 py-3.5 text-white flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <i class="fa-solid fa-shield-halved text-emerald-300"></i>
+        <h3 class="text-xs font-black uppercase tracking-wider">Verifikasi Password Staf</h3>
+      </div>
+      <button type="button" onclick="window.ta_closePwdModal()" class="text-white/80 hover:text-white cursor-pointer">
+        <i class="fa-solid fa-xmark text-base"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p id="ta_pm_desc" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div>
+        <label for="ta_pm_input" class="block text-[10px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">Password Akun Staf</label>
+        <div class="relative">
+          <input type="password" id="ta_pm_input" onkeydown="if(event.key==='Enter'){event.preventDefault();window.ta_executePwdConfirm();}" placeholder="Masukkan password..." class="w-full pr-10 pl-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 outline-none font-semibold" />
+          <button type="button" onclick="window.ta_togglePwdVis()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-700 cursor-pointer">
+            <i id="ta_pm_eye" class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="window.ta_closePwdModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
+        <button type="button" id="ta_pm_submitBtn" onclick="window.ta_executePwdConfirm()" class="px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-teal-700 hover:bg-teal-800 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+          <i class="fa-solid fa-check"></i> Verifikasi &amp; Simpan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="script-tarik-anggota-pc">
+(function() {
+  const DB_BASE = 'https://__izy_proxy__/biodata';
+  let _stafJob2 = [];
+  let _santriList = [];
+  let _pengajuanList = [];
+  let _clockTimer = null;
+  let _loaded = false;
+  let _pendingAction = null;
+  let _prosesFilter = 'all';
+
+  function normName(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  function toTitleCase(s) {
+    if (typeof window.__izyToTitleCase === 'function') return window.__izyToTitleCase(s);
+    const str = String(s || '').trim().replace(/\s+/g, ' ');
+    if (!str) return '';
+    if (str !== str.toUpperCase()) return str;
+    return str.toLowerCase().replace(/(^|[\s\-/.(])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+  }
+
+  function escHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function notify(msg, type) {
+    if (window.Swal && typeof window.Swal.fire === 'function') {
+      const icon = type === 'error' ? 'error' : (type === 'success' ? 'success' : 'info');
+      window.Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon,
+        title: msg,
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true
+      });
+    } else {
+      alert(msg);
+    }
+  }
+
+  function getNowWibStr() {
+    try {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+      const timeStr = now.toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }).replace(/\./g, ':');
+      return `${dateStr}, ${timeStr}`;
+    } catch (e) {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+  }
+
+  function startClock() {
+    const update = () => {
+      const str = getNowWibStr() + ' WIB';
+      const elH = document.getElementById('ta_h_datetime');
+      const elM = document.getElementById('ta_m_datetime');
+      const elHead = document.getElementById('ta_headerClock');
+      if (elH) elH.value = str;
+      if (elM) elM.value = str;
+      if (elHead) elHead.textContent = str;
+    };
+    update();
+    if (_clockTimer) clearInterval(_clockTimer);
+    _clockTimer = setInterval(update, 1000);
+  }
+
+  function isFieldFilled(val) {
+    const v = String(val || '').trim();
+    return v !== '' && v !== '-' && v.toLowerCase() !== 'null' && v.toLowerCase() !== 'undefined';
+  }
+
+  function syncPendingBadges() {
+    const cnt = _pengajuanList.length;
+    ['ta_tabProsesBadge', 'ta_sidebarPendingBadge'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = String(cnt);
+      el.classList.toggle('hidden', cnt === 0);
+    });
+  }
+
+  window.ta_switchTab = function(tab) {
+    document.querySelectorAll('#panelTarikAnggota .ta-pc-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-ta-tab') === tab);
+    });
+    document.querySelectorAll('#panelTarikAnggota .ta-pc-panel').forEach(p => {
+      p.classList.toggle('hidden', p.id !== 'ta_panel_' + tab);
+    });
+    if (tab === 'proses') {
+      window.ta_renderProsesList();
+    }
+  };
+
+  window.ta_openView = function() {
+    startClock();
+    if (!_loaded) {
+      window.ta_loadAll(false);
+    } else {
+      window.ta_renderProsesList();
+    }
+  };
+
+  window.ta_loadAll = async function(isManual) {
+    const btn = document.getElementById('ta_btnRefresh');
+    if (btn) btn.style.opacity = '0.6';
+    try {
+      const [stafRes, santriRes, pengajuanRes] = await Promise.all([
+        fetch(DB_BASE + '/identitas_staf.json', { cache: 'no-store' }),
+        fetch(DB_BASE + '/identitas_santri.json', { cache: 'no-store' }),
+        fetch(DB_BASE + '/pengajuan_tarik_anggota.json', { cache: 'no-store' })
+      ]);
+      const stafData = stafRes.ok ? (await stafRes.json() || {}) : {};
+      const santriData = santriRes.ok ? (await santriRes.json() || {}) : {};
+      const pengajuanData = pengajuanRes.ok ? (await pengajuanRes.json() || {}) : {};
+
+      _stafJob2 = [];
+      Object.entries(stafData).forEach(([key, val]) => {
+        if (!val || typeof val !== 'object') return;
+        const job2 = String(val.statusJob2 || '').trim();
+        const statusKerja = String(val.statusKerja || 'Aktif').trim().toLowerCase();
+        const nama = String(val.namaUstadz || '').trim();
+        if (job2 !== '' && nama !== '' && statusKerja !== 'nonaktif' && statusKerja !== 'keluar' && statusKerja !== 'resign') {
+          _stafJob2.push({ key, nama, statusJob2: job2, kelamin: String(val.kelamin || '').trim() });
+        }
+      });
+      _stafJob2.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+
+      _santriList = [];
+      Object.entries(santriData).forEach(([key, val]) => {
+        if (!val || typeof val !== 'object') return;
+        const nama = toTitleCase(String(val.namaSantri || '').trim());
+        if (!nama) return;
+        _santriList.push({
+          key,
+          nama,
+          kelas: String(val.sekarangKelas || '').trim(),
+          halaqoh: String(val.halaqoh || '-').trim() || '-',
+          musyrif: String(val.musyrif || '-').trim() || '-',
+          asrama: String(val.asrama || '-').trim() || '-',
+          kelamin: String(val.kelamin || '').trim()
+        });
+      });
+      _santriList.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+
+      _pengajuanList = [];
+      if (pengajuanData && typeof pengajuanData === 'object') {
+        Object.entries(pengajuanData).forEach(([reqKey, val]) => {
+          if (!val || typeof val !== 'object') return;
+          if (String(val.status || '').toLowerCase() !== 'pending') return;
+          _pengajuanList.push(Object.assign({ reqKey }, val, {
+            namaSantri: toTitleCase(val.namaSantri || '-')
+          }));
+        });
+      }
+      _pengajuanList.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || ''), 'id'));
+
+      populateStafSelects();
+      syncPendingBadges();
+      window.ta_filterSantriSelect('h');
+      window.ta_filterSantriSelect('m');
+      window.ta_renderProsesList();
+
+      _loaded = true;
+      if (isManual) notify('Data guru & santri berhasil diperbarui.', 'success');
+    } catch (err) {
+      console.error('Tarik Anggota load error:', err);
+      notify('Gagal memuat data dari data-guru-santri.', 'error');
+    } finally {
+      if (btn) btn.style.opacity = '1';
+    }
+  };
+
+  function populateStafSelects() {
+    const opts = '<option value="">-- Pilih Nama --</option>' +
+      _stafJob2.map(s => `<option value="${escHtml(s.nama)}">${escHtml(s.nama)}</option>`).join('');
+    ['ta_h_staf', 'ta_m_staf'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      el.innerHTML = opts;
+      if (prev) el.value = prev;
+    });
+    populateProsesPengasuhSelect();
+  }
+
+  function populateProsesPengasuhSelect() {
+    const el = document.getElementById('ta_p_pengasuh');
+    if (!el) return;
+    const prev = el.value;
+    const pendingByNorm = {};
+    _pengajuanList.forEach(p => {
+      const k = normName(p.pengasuhAsal);
+      pendingByNorm[k] = (pendingByNorm[k] || 0) + 1;
+    });
+    const names = new Set(_stafJob2.map(s => s.nama));
+    _pengajuanList.forEach(p => {
+      const n = String(p.pengasuhAsal || '').trim();
+      if (n && n !== '-') names.add(n);
+    });
+    const sortedNames = Array.from(names).sort((a, b) => {
+      const ca = pendingByNorm[normName(a)] || 0;
+      const cb = pendingByNorm[normName(b)] || 0;
+      if (ca !== cb) return cb - ca;
+      return a.localeCompare(b, 'id');
+    });
+    el.innerHTML = '<option value="">-- Semua Pengasuh --</option>' +
+      sortedNames.map(n => {
+        const cnt = pendingByNorm[normName(n)] || 0;
+        const label = cnt > 0 ? `${n} (${cnt} menunggu)` : n;
+        return `<option value="${escHtml(n)}">${escHtml(label)}</option>`;
+      }).join('');
+    if (prev && sortedNames.includes(prev)) el.value = prev;
+  }
+
+  window.ta_filterSantriSelect = function(mode) {
+    const qEl = document.getElementById(`ta_${mode}_searchSantri`);
+    const sel = document.getElementById(`ta_${mode}_santri`);
+    if (!sel) return;
+    const q = String(qEl ? qEl.value : '').trim().toLowerCase();
+    const prev = sel.value;
+    const filtered = _santriList.filter(s => {
+      if (!q) return true;
+      return s.nama.toLowerCase().includes(q) || s.kelas.toLowerCase().includes(q);
+    });
+    sel.innerHTML = '<option value="">-- Pilih Nama Santri (' + filtered.length + ') --</option>' +
+      filtered.map(s => `<option value="${escHtml(s.key)}">${escHtml(s.nama)}${s.kelas ? ' (Kls ' + escHtml(s.kelas) + ')' : ''}</option>`).join('');
+    if (prev && filtered.some(s => s.key === prev)) {
+      sel.value = prev;
+    }
+    window.ta_onSantriChange(mode);
+  };
+
+  window.ta_onSantriChange = function(mode) {
+    const sel = document.getElementById(`ta_${mode}_santri`);
+    const staf = String(document.getElementById(`ta_${mode}_staf`)?.value || '').trim();
+    const kEl = document.getElementById(`ta_${mode}_kelas`);
+    const pEl = document.getElementById(`ta_${mode}_preview`);
+    const key = sel ? sel.value : '';
+    const santri = _santriList.find(s => s.key === key);
+    if (!santri) {
+      if (kEl) kEl.value = '';
+      if (pEl) {
+        pEl.innerHTML = `
+          <div class="text-center py-6 text-slate-400">
+            <i class="fa-regular fa-id-card text-3xl mb-2 text-slate-300"></i>
+            <p class="text-xs font-bold text-slate-500">Status Santri Saat Ini</p>
+            <p class="text-[11px] mt-1">Pilih nama santri di sebelah kiri untuk melihat halaqoh, musyrif, dan asrama saat ini.</p>
+          </div>`;
+      }
+      return;
+    }
+    if (kEl) kEl.value = santri.kelas || '-';
+    if (mode === 'm') {
+      const aEl = document.getElementById('ta_m_asrama');
+      if (aEl && (!aEl.value || aEl.value === '-') && santri.asrama && santri.asrama !== '-') {
+        aEl.value = santri.asrama;
+      }
+    }
+    const isHal = mode === 'h';
+    const currentField = isHal ? santri.halaqoh : santri.musyrif;
+    const needsApproval = staf && isFieldFilled(currentField) && normName(currentField) !== normName(staf);
+    const statusBox = !staf
+      ? ''
+      : (needsApproval
+          ? `<div class="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation mt-0.5"></i><span>Santri sudah terdaftar di <b>${escHtml(currentField)}</b>. Penarikan akan dikirim ke tab <b>Proses Persetujuan</b>.</span></div>`
+          : `<div class="mt-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-start gap-2"><i class="fa-solid fa-circle-check mt-0.5"></i><span>Penarikan dapat diproses <b>langsung</b> setelah verifikasi password.</span></div>`);
+
+    if (pEl) {
+      pEl.innerHTML = `
+        <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+          <div>
+            <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Data Santri Terpilih</div>
+            <div class="text-sm font-black text-teal-950 mt-0.5">${escHtml(santri.nama)}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black shrink-0">Kelas ${escHtml(santri.kelas || '-')}</span>
+        </div>
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-50">
+            <span class="text-slate-500 font-semibold">Halaqoh Saat Ini</span>
+            <span class="font-bold text-slate-800 text-right">${escHtml(santri.halaqoh)}</span>
+          </div>
+          <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-50">
+            <span class="text-slate-500 font-semibold">Musyrif Asrama</span>
+            <span class="font-bold text-slate-800 text-right">${escHtml(santri.musyrif)}</span>
+          </div>
+          <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-50">
+            <span class="text-slate-500 font-semibold">No. Asrama</span>
+            <span class="font-bold text-slate-800 text-right">${escHtml(santri.asrama)}</span>
+          </div>
+        </div>
+        ${statusBox}`;
+    }
+  };
+
+  window.ta_setProsesFilter = function(mode) {
+    _prosesFilter = mode;
+    ['all', 'halaqoh', 'musyrif'].forEach(k => {
+      const el = document.getElementById('ta_p_stat_' + k);
+      if (el) el.classList.toggle('active', k === mode);
+    });
+    const fj = document.getElementById('ta_p_filterJenis');
+    if (fj) {
+      fj.value = mode === 'halaqoh' ? 'Halaqoh' : (mode === 'musyrif' ? 'Musyrif' : '');
+    }
+    window.ta_renderProsesList();
+  };
+
+  window.ta_renderProsesList = function() {
+    syncPendingBadges();
+    const tbody = document.getElementById('ta_p_tbody');
+    const cntEl = document.getElementById('ta_p_count');
+    if (!tbody) return;
+
+    const selPengasuh = String(document.getElementById('ta_p_pengasuh')?.value || '').trim();
+    const selNorm = normName(selPengasuh);
+    const q = String(document.getElementById('ta_p_search')?.value || '').trim().toLowerCase();
+    const fj = String(document.getElementById('ta_p_filterJenis')?.value || '').trim().toLowerCase();
+
+    const baseByPengasuh = selNorm
+      ? _pengajuanList.filter(p => normName(p.pengasuhAsal) === selNorm)
+      : _pengajuanList.slice();
+
+    const totalAll = baseByPengasuh.length;
+    const totalHal = baseByPengasuh.filter(p => String(p.jenis || '').toLowerCase() === 'halaqoh').length;
+    const totalMus = baseByPengasuh.filter(p => String(p.jenis || '').toLowerCase() === 'musyrif').length;
+
+    const elAll = document.getElementById('ta_p_num_all');
+    const elHal = document.getElementById('ta_p_num_halaqoh');
+    const elMus = document.getElementById('ta_p_num_musyrif');
+    if (elAll) elAll.textContent = String(totalAll);
+    if (elHal) elHal.textContent = String(totalHal);
+    if (elMus) elMus.textContent = String(totalMus);
+
+    const filtered = baseByPengasuh.filter(p => {
+      const jenisLow = String(p.jenis || '').toLowerCase();
+      if (_prosesFilter === 'halaqoh' && jenisLow !== 'halaqoh') return false;
+      if (_prosesFilter === 'musyrif' && jenisLow !== 'musyrif') return false;
+      if (fj && jenisLow !== fj) return false;
+      if (!q) return true;
+      return (
+        String(p.pengasuhAsal || '').toLowerCase().includes(q) ||
+        String(p.pengasuhTujuan || '').toLowerCase().includes(q) ||
+        String(p.namaSantri || '').toLowerCase().includes(q) ||
+        String(p.sekarangKelas || '').toLowerCase().includes(q) ||
+        String(p.jenis || '').toLowerCase().includes(q)
+      );
+    });
+
+    if (cntEl) {
+      cntEl.textContent = selPengasuh
+        ? `Menampilkan ${filtered.length} pengajuan untuk ${selPengasuh}`
+        : `Menampilkan ${filtered.length} dari ${_pengajuanList.length} pengajuan menunggu`;
+    }
+
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="9" class="py-12 text-center text-slate-400 font-semibold">${
+        selPengasuh
+          ? `Tidak ada pengajuan penarikan anggota untuk <b class="text-slate-600">${escHtml(selPengasuh)}</b> saat ini.`
+          : 'Tidak ada pengajuan perpindahan anggota yang menunggu persetujuan.'
+      }</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((p, idx) => {
+      const isHal = String(p.jenis || '').toLowerCase() === 'halaqoh';
+      const jenisBadge = isHal
+        ? '<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-black">Halaqoh</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-black">Musyrif</span>';
+      const asramaTxt = (!isHal && p.asramaBaru) ? escHtml(p.asramaBaru) : '-';
+      return `
+        <tr class="hover:bg-teal-50/40 transition">
+          <td class="py-3 px-3 text-center font-bold text-slate-400">${idx + 1}</td>
+          <td class="py-3 px-4 font-bold text-slate-800">${escHtml(p.namaSantri || '-')}</td>
+          <td class="py-3 px-3 text-center font-bold text-slate-700">${escHtml(p.sekarangKelas || '-')}</td>
+          <td class="py-3 px-3 text-center">${jenisBadge}</td>
+          <td class="py-3 px-4 font-semibold text-slate-700">${escHtml(p.pengasuhAsal || '-')}</td>
+          <td class="py-3 px-4 font-bold text-teal-800">${escHtml(p.pengasuhTujuan || '-')}</td>
+          <td class="py-3 px-3 text-center font-bold text-slate-700">${asramaTxt}</td>
+          <td class="py-3 px-3 text-[11px] font-mono text-slate-500 whitespace-nowrap">${escHtml(p.timestamp || '-')} WIB</td>
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="window.ta_approvePengajuan('${escHtml(p.reqKey)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold transition cursor-pointer inline-flex items-center gap-1">
+                <i class="fa-solid fa-check"></i> Setujui
+              </button>
+              <button type="button" onclick="window.ta_rejectPengajuan('${escHtml(p.reqKey)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] font-extrabold transition cursor-pointer inline-flex items-center gap-1">
+                <i class="fa-solid fa-xmark"></i> Tolak
+              </button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+  };
+
+  window.ta_submitHalaqoh = function() {
+    const staf = String(document.getElementById('ta_h_staf')?.value || '').trim();
+    const key = String(document.getElementById('ta_h_santri')?.value || '').trim();
+    if (!staf) return notify('Pilih nama halaqoh/muhafizh terlebih dahulu.', 'error');
+    if (!key) return notify('Pilih nama santri terlebih dahulu.', 'error');
+    const santri = _santriList.find(s => s.key === key);
+    if (!santri) return notify('Data santri tidak ditemukan.', 'error');
+
+    const butuhPersetujuan = isFieldFilled(santri.halaqoh) && normName(santri.halaqoh) !== normName(staf);
+    const descMsg = butuhPersetujuan
+      ? `Santri <b>${escHtml(santri.nama)}</b> saat ini berada di halaqoh <b>${escHtml(santri.halaqoh)}</b>. Masukkan password <b>${escHtml(staf)}</b> untuk mengirim permintaan persetujuan ke tab Proses.`
+      : `Masukkan password milik <b>${escHtml(staf)}</b> untuk menarik santri <b>${escHtml(santri.nama)}</b> (Kelas ${escHtml(santri.kelas || '-')}) ke halaqoh ini.`;
+
+    openPwdModal({
+      staffName: staf,
+      desc: descMsg,
+      onVerified: async () => {
+        const ts = getNowWibStr();
+        if (butuhPersetujuan) {
+          const reqObj = {
+            jenis: 'Halaqoh',
+            santriKey: key,
+            namaSantri: santri.nama,
+            sekarangKelas: santri.kelas,
+            pengasuhAsal: santri.halaqoh,
+            pengasuhTujuan: staf,
+            status: 'pending',
+            timestamp: ts
+          };
+          const created = await postPengajuan(reqObj);
+          const reqKey = (created && created.name) ? created.name : ('req_' + Date.now());
+          _pengajuanList.unshift(Object.assign({ reqKey }, reqObj));
+          populateProsesPengasuhSelect();
+          window.ta_renderProsesList();
+          await logHistory(Object.assign({ oleh: staf, status: 'Menunggu Persetujuan' }, reqObj));
+          document.getElementById('ta_h_santri').value = '';
+          window.ta_onSantriChange('h');
+          notify(`Pengajuan dikirim ke ${santri.halaqoh} (tab Proses).`, 'success');
+          return;
+        }
+        await patchSantri(key, { halaqoh: staf, timestamp: ts });
+        await logHistory({
+          jenis: 'Halaqoh',
+          santriKey: key,
+          namaSantri: santri.nama,
+          sekarangKelas: santri.kelas,
+          halaqohBaru: staf,
+          halaqohLama: santri.halaqoh,
+          oleh: staf,
+          timestamp: ts
+        });
+        santri.halaqoh = staf;
+        if (typeof window.ang_invalidateCache === 'function') window.ang_invalidateCache();
+        if (typeof window.kstf_refreshTarikFilteredViews === 'function') window.kstf_refreshTarikFilteredViews();
+        document.getElementById('ta_h_santri').value = '';
+        window.ta_onSantriChange('h');
+        notify(`Berhasil menarik ${santri.nama} ke halaqoh ${staf}.`, 'success');
+      }
+    });
+  };
+
+  window.ta_submitMusyrif = function() {
+    const staf = String(document.getElementById('ta_m_staf')?.value || '').trim();
+    const key = String(document.getElementById('ta_m_santri')?.value || '').trim();
+    const asrama = String(document.getElementById('ta_m_asrama')?.value || '').trim();
+    if (!staf) return notify('Pilih nama musyrif terlebih dahulu.', 'error');
+    if (!key) return notify('Pilih nama santri terlebih dahulu.', 'error');
+    if (!asrama) return notify('Pilih No. Asrama terlebih dahulu.', 'error');
+    const santri = _santriList.find(s => s.key === key);
+    if (!santri) return notify('Data santri tidak ditemukan.', 'error');
+
+    const butuhPersetujuan = isFieldFilled(santri.musyrif) && normName(santri.musyrif) !== normName(staf);
+    const descMsg = butuhPersetujuan
+      ? `Santri <b>${escHtml(santri.nama)}</b> saat ini berada di bawah musyrif <b>${escHtml(santri.musyrif)}</b>. Masukkan password <b>${escHtml(staf)}</b> untuk mengirim permintaan persetujuan ke tab Proses.`
+      : `Masukkan password milik <b>${escHtml(staf)}</b> untuk menarik santri <b>${escHtml(santri.nama)}</b> (Kelas ${escHtml(santri.kelas || '-')}) ke Asrama <b>${escHtml(asrama)}</b>.`;
+
+    openPwdModal({
+      staffName: staf,
+      desc: descMsg,
+      onVerified: async () => {
+        const ts = getNowWibStr();
+        if (butuhPersetujuan) {
+          const reqObj = {
+            jenis: 'Musyrif',
+            santriKey: key,
+            namaSantri: santri.nama,
+            sekarangKelas: santri.kelas,
+            pengasuhAsal: santri.musyrif,
+            pengasuhTujuan: staf,
+            asramaLama: santri.asrama,
+            asramaBaru: asrama,
+            status: 'pending',
+            timestamp: ts
+          };
+          const created = await postPengajuan(reqObj);
+          const reqKey = (created && created.name) ? created.name : ('req_' + Date.now());
+          _pengajuanList.unshift(Object.assign({ reqKey }, reqObj));
+          populateProsesPengasuhSelect();
+          window.ta_renderProsesList();
+          await logHistory(Object.assign({ oleh: staf, status: 'Menunggu Persetujuan' }, reqObj));
+          document.getElementById('ta_m_santri').value = '';
+          window.ta_onSantriChange('m');
+          notify(`Pengajuan dikirim ke ${santri.musyrif} (tab Proses).`, 'success');
+          return;
+        }
+        await patchSantri(key, { musyrif: staf, asrama: asrama, timestamp: ts });
+        await logHistory({
+          jenis: 'Musyrif',
+          santriKey: key,
+          namaSantri: santri.nama,
+          sekarangKelas: santri.kelas,
+          musyrifBaru: staf,
+          musyrifLama: santri.musyrif,
+          asramaBaru: asrama,
+          asramaLama: santri.asrama,
+          oleh: staf,
+          timestamp: ts
+        });
+        santri.musyrif = staf;
+        santri.asrama = asrama;
+        if (typeof window.ang_invalidateCache === 'function') window.ang_invalidateCache();
+        if (typeof window.kstf_refreshTarikFilteredViews === 'function') window.kstf_refreshTarikFilteredViews();
+        document.getElementById('ta_m_santri').value = '';
+        window.ta_onSantriChange('m');
+        notify(`Berhasil menarik ${santri.nama} ke Musyrif ${staf} (${asrama}).`, 'success');
+      }
+    });
+  };
+
+  window.ta_approvePengajuan = function(reqKey) {
+    const p = _pengajuanList.find(x => x.reqKey === reqKey);
+    if (!p) return notify('Pengajuan tidak ditemukan.', 'error');
+    const isHal = String(p.jenis || '').toLowerCase() === 'halaqoh';
+    const extraTxt = (!isHal && p.asramaBaru) ? ` (Asrama <b>${escHtml(p.asramaBaru)}</b>)` : '';
+    openPwdModal({
+      staffName: p.pengasuhAsal,
+      desc: `Masukkan password milik <b>${escHtml(p.pengasuhAsal)}</b> untuk <b>MENYETUJUI</b> perpindahan <b>${escHtml(p.namaSantri)}</b> ke <b>${escHtml(p.pengasuhTujuan)}</b>${extraTxt}.`,
+      onVerified: async () => {
+        const ts = getNowWibStr();
+        const payload = isHal
+          ? { halaqoh: p.pengasuhTujuan, timestamp: ts }
+          : { musyrif: p.pengasuhTujuan, asrama: p.asramaBaru || p.asramaLama || '-', timestamp: ts };
+        await patchSantri(p.santriKey, payload);
+        await patchPengajuan(p.reqKey, { status: 'disetujui', diprosesPada: ts, diprosesOleh: p.pengasuhAsal });
+        await logHistory({
+          jenis: p.jenis + ' (Disetujui)',
+          santriKey: p.santriKey,
+          namaSantri: p.namaSantri,
+          sekarangKelas: p.sekarangKelas,
+          pengasuhAsal: p.pengasuhAsal,
+          pengasuhTujuan: p.pengasuhTujuan,
+          asramaBaru: p.asramaBaru || '',
+          oleh: p.pengasuhAsal,
+          timestamp: ts
+        });
+        const santri = _santriList.find(s => s.key === p.santriKey);
+        if (santri) {
+          if (isHal) santri.halaqoh = p.pengasuhTujuan;
+          else {
+            santri.musyrif = p.pengasuhTujuan;
+            if (p.asramaBaru) santri.asrama = p.asramaBaru;
+          }
+        }
+        _pengajuanList = _pengajuanList.filter(x => x.reqKey !== reqKey);
+        populateProsesPengasuhSelect();
+        window.ta_renderProsesList();
+        if (typeof window.ang_invalidateCache === 'function') window.ang_invalidateCache();
+        if (typeof window.kstf_refreshTarikFilteredViews === 'function') window.kstf_refreshTarikFilteredViews();
+        notify(`Disetujui! ${p.namaSantri} resmi pindah ke ${p.pengasuhTujuan}.`, 'success');
+      }
+    });
+  };
+
+  window.ta_rejectPengajuan = function(reqKey) {
+    const p = _pengajuanList.find(x => x.reqKey === reqKey);
+    if (!p) return notify('Pengajuan tidak ditemukan.', 'error');
+    openPwdModal({
+      staffName: p.pengasuhAsal,
+      desc: `Masukkan password milik <b>${escHtml(p.pengasuhAsal)}</b> untuk <b>MENOLAK</b> perpindahan <b>${escHtml(p.namaSantri)}</b> ke <b>${escHtml(p.pengasuhTujuan)}</b>.`,
+      onVerified: async () => {
+        const ts = getNowWibStr();
+        await patchPengajuan(p.reqKey, { status: 'ditolak', diprosesPada: ts, diprosesOleh: p.pengasuhAsal });
+        await logHistory({
+          jenis: p.jenis + ' (Ditolak)',
+          santriKey: p.santriKey,
+          namaSantri: p.namaSantri,
+          sekarangKelas: p.sekarangKelas,
+          pengasuhAsal: p.pengasuhAsal,
+          pengasuhTujuan: p.pengasuhTujuan,
+          oleh: p.pengasuhAsal,
+          timestamp: ts
+        });
+        _pengajuanList = _pengajuanList.filter(x => x.reqKey !== reqKey);
+        populateProsesPengasuhSelect();
+        window.ta_renderProsesList();
+        notify(`Pengajuan perpindahan ${p.namaSantri} ditolak.`, 'success');
+      }
+    });
+  };
+
+  function openPwdModal(opts) {
+    _pendingAction = opts;
+    const descEl = document.getElementById('ta_pm_desc');
+    if (descEl) descEl.innerHTML = opts.desc || '';
+    const inp = document.getElementById('ta_pm_input');
+    inp.value = '';
+    inp.type = 'password';
+    document.getElementById('ta_pm_eye').className = 'fa-solid fa-eye';
+    const modal = document.getElementById('ta_pwdModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    setTimeout(() => inp.focus(), 100);
+  }
+
+  window.ta_closePwdModal = function() {
+    const modal = document.getElementById('ta_pwdModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    _pendingAction = null;
+  };
+
+  window.ta_togglePwdVis = function() {
+    const inp = document.getElementById('ta_pm_input');
+    const eye = document.getElementById('ta_pm_eye');
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      eye.className = 'fa-solid fa-eye-slash';
+    } else {
+      inp.type = 'password';
+      eye.className = 'fa-solid fa-eye';
+    }
+  };
+
+  window.ta_executePwdConfirm = async function() {
+    if (!_pendingAction) return;
+    const inpPwd = String(document.getElementById('ta_pm_input').value || '').trim();
+    if (!inpPwd) return notify('Password wajib diisi.', 'error');
+    const btn = document.getElementById('ta_pm_submitBtn');
+    const oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi...';
+    try {
+      const res = await fetch(DB_BASE + '/identitas_staf.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Gagal membaca identitas_staf');
+      const pwData = window.__izyNormStafMap(await res.json() || {});
+      const targetNorm = normName(_pendingAction.staffName);
+      let matched = null;
+      Object.values(pwData).forEach(v => {
+        if (!v || typeof v !== 'object') return;
+        if (normName((v.namaAsli || v.namaUstadz || '')) === targetNorm) matched = v;
+      });
+      if (!matched) {
+        notify('Akun password untuk staf ini tidak ditemukan.', 'error');
+        return;
+      }
+      if (String(matched.password || '').trim() !== inpPwd) {
+        notify('Password salah! Penarikan/perubahan dibatalkan.', 'error');
+        return;
+      }
+      const action = _pendingAction.onVerified;
+      window.ta_closePwdModal();
+      await action();
+    } catch (err) {
+      console.error('Tarik Anggota verify/save error:', err);
+      notify('Terjadi kesalahan saat menyimpan ke Firebase.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+    }
+  };
+
+  async function patchSantri(key, payload) {
+    const res = await fetch(`${DB_BASE}/identitas_santri/${encodeURIComponent(key)}.json`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('PATCH identitas_santri gagal: ' + res.status);
+  }
+
+  async function postPengajuan(entry) {
+    const res = await fetch(`${DB_BASE}/pengajuan_tarik_anggota.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry)
+    });
+    if (!res.ok) throw new Error('POST pengajuan_tarik_anggota gagal: ' + res.status);
+    return res.json().catch(() => ({}));
+  }
+
+  async function patchPengajuan(reqKey, payload) {
+    const res = await fetch(`${DB_BASE}/pengajuan_tarik_anggota/${encodeURIComponent(reqKey)}.json`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('PATCH pengajuan_tarik_anggota gagal: ' + res.status);
+  }
+
+  async function logHistory(entry) {
+    try {
+      await fetch(`${DB_BASE}/riwayat_tarik_anggota.json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+      });
+    } catch (e) {
+      console.warn('Gagal menyimpan riwayat tarik anggota:', e);
+    }
+  }
+})();
+</script>
+
+<script id="script-anggota-pc">
+// ============================================================
+// ANGGOTA ASRAMA & ANGGOTA HALAQOH (REKAP PENGASUH - DESKTOP PC)
+// ============================================================
+(function() {
+  const ANG_CACHE_KEY = 'izy_anggota_identitas_cache_v2';
+  const ANG_BIODATA_URL = 'https://__izy_proxy__/biodata';
+  let angRawSantri = [];
+  let angLoaded = false;
+  let angTab = { asrama: 'group', halaqoh: 'group' };
+
+  function angEsc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function angCleanMusyrif(val) {
+    const s = String(val == null ? '' : val).trim().replace(/\s+/g, ' ');
+    if (!s || s === '-' || s === '--' || /^(belum ada|tidak ada|kosong|null|undefined|n\/a)$/i.test(s)) {
+      return '';
+    }
+    return s;
+  }
+
+  function angNormGender(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (s.startsWith('p') || s.includes('putri') || s.includes('akhwat') || s.includes('perempuan')) return 'Putri';
+    if (s.startsWith('l') || s.includes('putra') || s.includes('ikhwan') || s.includes('laki')) return 'Putra';
+    return '-';
+  }
+
+  function angNormKelas(raw) {
+    const m = String(raw || '').match(/\b(7|8|9|10|11|12)\b/);
+    return m ? m[1] : (String(raw || '-').trim() || '-');
+  }
+
+  function angToTitle(s) {
+    if (typeof window.__izyToTitleCase === 'function') return window.__izyToTitleCase(s);
+    const str = String(s || '').trim().replace(/\s+/g, ' ');
+    if (!str) return '';
+    if (str !== str.toUpperCase()) return str;
+    return str.toLowerCase().replace(/(^|[\s\-/.(])([a-z])/g, (_, p, c) => p + c.toUpperCase());
+  }
+
+  function angParseRecords(rawObj) {
+    if (!rawObj || typeof rawObj !== 'object') return [];
+    const seen = new Set();
+    const list = [];
+    Object.values(rawObj).forEach(v => {
+      if (!v || typeof v !== 'object') return;
+      const namaRaw = v.namaSantri || v.nama || v.namaAsli || v.namaUstadz || v.Nama || v['Nama Lengkap'] || '';
+      const nama = angToTitle(namaRaw);
+      if (!nama) return;
+      const statusRaw = String(v.statusSantri || 'aktif').trim().toLowerCase();
+      if (statusRaw.includes('alumni') || statusRaw.includes('keluar') || statusRaw.includes('pindah') || statusRaw.includes('lulus') || statusRaw.includes('nonaktif')) {
+        return;
+      }
+      const key = nama.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      const asrama = angCleanMusyrif(v.musyrif || v.musyrifAsrama || v.musyrif_asrama || v.namaMusyrif || '');
+      const kamarAsrama = angCleanMusyrif(v.asrama || '');
+      const halaqoh = angCleanMusyrif(v.halaqoh || v.musyrifHalaqoh || v.ustadzHalaqoh || v.halaqoh_musyrif || '');
+      list.push({
+        nama,
+        kelas: angNormKelas(v.sekarangKelas || v.kelas || v.Kelas || '-'),
+        gender: angNormGender(v.kelamin || v.jenisKelamin || v.jk || v.gender || ''),
+        asrama,
+        kamarAsrama,
+        halaqoh
+      });
+    });
+    list.sort((a, b) => a.nama.localeCompare(b.nama, 'id-ID'));
+    return list;
+  }
+
+  function angGetFiltered(mode) {
+    const q = String(document.getElementById(`ang_${mode}_search`)?.value || '').trim().toLowerCase();
+    const g = document.getElementById(`ang_${mode}_gender`)?.value || 'ALL';
+    const k = document.getElementById(`ang_${mode}_kelas`)?.value || 'ALL';
+    return angRawSantri.filter(s => {
+      if (g !== 'ALL' && s.gender !== g) return false;
+      if (k !== 'ALL' && s.kelas !== k) return false;
+      if (q) {
+        const mus = mode === 'asrama' ? s.asrama : s.halaqoh;
+        if (!s.nama.toLowerCase().includes(q) && !mus.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  window.ang_invalidateCache = function() {
+    angLoaded = false;
+    try { localStorage.removeItem(ANG_CACHE_KEY); } catch (e) {}
+  };
+
+  window.ang_setTab = function(mode, tab) {
+    angTab[mode] = tab;
+    ['group', 'sudah', 'belum'].forEach(t => {
+      const btn = document.getElementById(`ang_${mode}_tab_${t}`);
+      const kpi = document.getElementById(`ang_${mode}_kpi_${t}`);
+      if (btn) btn.classList.toggle('active', t === tab);
+      if (kpi) kpi.classList.toggle('is-active', t === tab);
+    });
+    window.ang_render(mode);
+  };
+
+  window.ang_loadData = async function(mode, force = false) {
+    const contentEl = document.getElementById(`ang_${mode}_content`);
+    if (force && contentEl) {
+      contentEl.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs font-bold text-teal-700"><i class="fa-solid fa-spinner fa-spin text-lg mb-2"></i><br>Memperbarui data dari server...</div>';
+    }
+    if (!force && angLoaded && angRawSantri.length > 0) {
+      window.ang_render(mode);
+      return;
+    }
+
+    if (!force && angRawSantri.length === 0) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(ANG_CACHE_KEY) || 'null');
+        if (Array.isArray(cached) && cached.length > 0) {
+          angRawSantri = cached;
+          window.ang_render(mode);
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const res = await fetch(`${ANG_BIODATA_URL}/identitas_santri.json`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      angRawSantri = angParseRecords(data);
+      angLoaded = true;
+      try { localStorage.setItem(ANG_CACHE_KEY, JSON.stringify(angRawSantri)); } catch (e) {}
+      window.ang_render(mode);
+    } catch (err) {
+      console.error('ang_loadData error:', err);
+      if (angRawSantri.length === 0 && contentEl) {
+        contentEl.innerHTML = `<div class="bg-white rounded-2xl border border-rose-200 p-10 text-center text-xs font-bold text-rose-600">Gagal memuat data: ${angEsc(err.message)}. Pastikan koneksi internet aktif lalu tekan Refresh.</div>`;
+      } else {
+        window.ang_render(mode);
+      }
+    }
+  };
+
+  window.ang_render = function(mode) {
+    const isAsrama = mode === 'asrama';
+    const labelType = isAsrama ? 'Musyrif Asrama' : 'Musyrif Halaqoh';
+    const allFiltered = angGetFiltered(mode);
+    const totalAll = angRawSantri.length;
+    const sudahAll = angRawSantri.filter(s => !!(isAsrama ? s.asrama : s.halaqoh));
+    const belumAll = angRawSantri.filter(s => !(isAsrama ? s.asrama : s.halaqoh));
+
+    const elTotal = document.getElementById(`ang_${mode}_total`);
+    const elSudah = document.getElementById(`ang_${mode}_sudah`);
+    const elBelum = document.getElementById(`ang_${mode}_belum`);
+    const elPctSudah = document.getElementById(`ang_${mode}_pct_sudah`);
+    const elPctBelum = document.getElementById(`ang_${mode}_pct_belum`);
+    if (elTotal) elTotal.textContent = totalAll;
+    if (elSudah) elSudah.textContent = sudahAll.length;
+    if (elBelum) elBelum.textContent = belumAll.length;
+    if (elPctSudah) elPctSudah.textContent = totalAll ? Math.round((sudahAll.length / totalAll) * 100) + '%' : '0%';
+    if (elPctBelum) elPctBelum.textContent = totalAll ? Math.round((belumAll.length / totalAll) * 100) + '%' : '0%';
+
+    const sudahList = allFiltered.filter(s => !!(isAsrama ? s.asrama : s.halaqoh));
+    const belumList = allFiltered.filter(s => !(isAsrama ? s.asrama : s.halaqoh));
+    const tab = angTab[mode] || 'group';
+    const infoEl = document.getElementById(`ang_${mode}_info`);
+    const contentEl = document.getElementById(`ang_${mode}_content`);
+    if (!contentEl) return;
+
+    if (tab === 'group') {
+      const byMusyrif = new Map();
+      sudahList.forEach(s => {
+        const m = isAsrama ? s.asrama : s.halaqoh;
+        if (!byMusyrif.has(m)) byMusyrif.set(m, []);
+        byMusyrif.get(m).push(s);
+      });
+      const musNames = Array.from(byMusyrif.keys()).sort((a, b) => a.localeCompare(b, 'id-ID'));
+      if (infoEl) infoEl.textContent = `${musNames.length} Musyrif • ${sudahList.length} Santri terdata`;
+
+      if (musNames.length === 0) {
+        contentEl.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center text-xs font-semibold text-slate-500">Belum ada santri yang memiliki <b>${labelType}</b> pada filter ini.<br><span class="text-slate-400 mt-1 inline-block">Saat musyrif sudah menarik data anggota melalui menu Tarik Anggota, daftar akan tampil di sini.</span></div>`;
+        return;
+      }
+
+      const cardsHtml = musNames.map(mus => {
+        const members = byMusyrif.get(mus);
+        const isPutriGroup = members.length > 0 && members.every(m => m.gender === 'Putri');
+        const isPutraGroup = members.length > 0 && members.every(m => m.gender === 'Putra');
+        const badgeCls = isPutriGroup
+          ? 'bg-pink-100 text-pink-700 border-pink-200'
+          : (isPutraGroup ? 'bg-sky-100 text-sky-700 border-sky-200' : 'bg-teal-100 text-teal-800 border-teal-200');
+        const rows = members.map((s, idx) => `
+          <tr class="hover:bg-teal-50/40 transition">
+            <td class="py-2 px-2.5 text-center text-slate-400 font-bold w-9">${idx + 1}</td>
+            <td class="py-2 px-2.5 font-semibold text-slate-800">${angEsc(s.nama)}</td>
+            <td class="py-2 px-2 text-center font-bold text-slate-600 w-12">${angEsc(s.kelas)}</td>
+            <td class="py-2 px-2 text-center font-extrabold w-10 ${s.gender === 'Putri' ? 'text-pink-600' : 'text-sky-600'}">${s.gender === 'Putri' ? 'P' : (s.gender === 'Putra' ? 'L' : '-')}</td>
+            ${isAsrama ? `<td class="py-2 px-2 text-center font-bold text-slate-500 w-14">${angEsc(s.kamarAsrama || '-')}</td>` : ''}
+          </tr>
+        `).join('');
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-4 py-3 bg-gradient-to-r from-teal-900 to-teal-700 text-white flex items-center justify-between gap-2">
+              <div class="font-extrabold text-xs truncate" title="${angEsc(mus)}">${angEsc(mus)}</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 ${badgeCls}">${members.length} Santri</span>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[9.5px] uppercase tracking-wider text-slate-500">
+                    <th class="py-2 px-2.5 text-center w-9">No</th>
+                    <th class="py-2 px-2.5">Nama Santri</th>
+                    <th class="py-2 px-2 text-center w-12">Kls</th>
+                    <th class="py-2 px-2 text-center w-10">L/P</th>
+                    ${isAsrama ? '<th class="py-2 px-2 text-center w-14">Asr</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${rows}</tbody>
+              </table>
+            </div>
+          </div>`;
+      }).join('');
+
+      contentEl.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${cardsHtml}</div>`;
+    } else if (tab === 'sudah') {
+      if (infoEl) infoEl.textContent = `${sudahList.length} santri sudah memiliki ${labelType}`;
+      if (sudahList.length === 0) {
+        contentEl.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center text-xs font-semibold text-slate-500">Belum ada santri yang memiliki <b>${labelType}</b> pada filter ini.</div>`;
+        return;
+      }
+      const rows = sudahList.map((s, idx) => {
+        const mus = isAsrama ? s.asrama : s.halaqoh;
+        return `
+          <tr class="hover:bg-teal-50/40 transition">
+            <td class="py-2.5 px-3 text-center text-slate-400 font-bold w-12">${idx + 1}</td>
+            <td class="py-2.5 px-4 font-bold text-slate-800">${angEsc(s.nama)}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-slate-700 w-20">${angEsc(s.kelas)}</td>
+            <td class="py-2.5 px-3 text-center font-extrabold w-20 ${s.gender === 'Putri' ? 'text-pink-600' : 'text-sky-600'}">${angEsc(s.gender)}</td>
+            <td class="py-2.5 px-4 font-bold text-teal-800">${angEsc(mus)}</td>
+            ${isAsrama ? `<td class="py-2.5 px-3 text-center font-bold text-slate-600 w-24">${angEsc(s.kamarAsrama || '-')}</td>` : ''}
+          </tr>`;
+      }).join('');
+      contentEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-teal-900 text-white text-[10px] uppercase tracking-wider">
+                  <th class="py-3 px-3 text-center w-12">No</th>
+                  <th class="py-3 px-4">Nama Santri</th>
+                  <th class="py-3 px-3 text-center w-20">Kelas</th>
+                  <th class="py-3 px-3 text-center w-20">Gender</th>
+                  <th class="py-3 px-4">${labelType}</th>
+                  ${isAsrama ? '<th class="py-3 px-3 text-center w-24">No. Asrama</th>' : ''}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+    } else {
+      if (infoEl) infoEl.textContent = `${belumList.length} santri belum memiliki ${labelType}`;
+      if (belumList.length === 0) {
+        contentEl.innerHTML = `<div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-12 text-center text-xs font-bold text-emerald-700">Alhamdulillah! Seluruh santri sudah memiliki ${labelType}.</div>`;
+        return;
+      }
+      const rows = belumList.map((s, idx) => `
+        <tr class="hover:bg-rose-50/40 transition">
+          <td class="py-2.5 px-3 text-center text-rose-500 font-bold w-12">${idx + 1}</td>
+          <td class="py-2.5 px-4 font-bold text-rose-950">${angEsc(s.nama)}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-slate-700 w-20">${angEsc(s.kelas)}</td>
+          <td class="py-2.5 px-3 text-center font-extrabold w-20 ${s.gender === 'Putri' ? 'text-pink-600' : 'text-sky-600'}">${angEsc(s.gender)}</td>
+          <td class="py-2.5 px-4 text-center w-36"><span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-black">Belum Ada</span></td>
+        </tr>`).join('');
+      contentEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-rose-700 text-white text-[10px] uppercase tracking-wider">
+                  <th class="py-3 px-3 text-center w-12">No</th>
+                  <th class="py-3 px-4">Nama Santri</th>
+                  <th class="py-3 px-3 text-center w-20">Kelas</th>
+                  <th class="py-3 px-3 text-center w-20">Gender</th>
+                  <th class="py-3 px-4 text-center w-36">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+  };
+
+  window.ang_shareWA = function(mode) {
+    const isAsrama = mode === 'asrama';
+    const labelType = isAsrama ? 'Musyrif Asrama' : 'Musyrif Halaqoh';
+    const allFiltered = angGetFiltered(mode);
+    const tab = angTab[mode] || 'group';
+    const lines = [];
+    if (tab === 'belum') {
+      const list = allFiltered.filter(s => !(isAsrama ? s.asrama : s.halaqoh));
+      lines.push(`*DAFTAR SANTRI BELUM MEMILIKI ${labelType.toUpperCase()} (${list.length})*`, '');
+      list.forEach((s, i) => lines.push(`${i + 1}. ${s.nama} (Kls ${s.kelas} - ${s.gender})`));
+    } else if (tab === 'sudah') {
+      const list = allFiltered.filter(s => !!(isAsrama ? s.asrama : s.halaqoh));
+      lines.push(`*DAFTAR SANTRI SUDAH MEMILIKI ${labelType.toUpperCase()} (${list.length})*`, '');
+      list.forEach((s, i) => lines.push(`${i + 1}. ${s.nama} — ${isAsrama ? s.asrama : s.halaqoh}`));
+    } else {
+      const byMusyrif = new Map();
+      allFiltered.filter(s => !!(isAsrama ? s.asrama : s.halaqoh)).forEach(s => {
+        const m = isAsrama ? s.asrama : s.halaqoh;
+        if (!byMusyrif.has(m)) byMusyrif.set(m, []);
+        byMusyrif.get(m).push(s);
+      });
+      lines.push(`*DAFTAR ${isAsrama ? 'ANGGOTA ASRAMA' : 'ANGGOTA HALAQOH'}*`, '');
+      Array.from(byMusyrif.keys()).sort((a, b) => a.localeCompare(b, 'id-ID')).forEach(mus => {
+        const mem = byMusyrif.get(mus);
+        lines.push(`*${mus}* (${mem.length} santri)`);
+        mem.forEach((s, i) => lines.push(`${i + 1}. ${s.nama} (Kls ${s.kelas})`));
+        lines.push('');
+      });
+    }
+    window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
   };
 })();
 </script>
