@@ -294,6 +294,22 @@
     });
     return out;
   };
+  window.__izyNormSantriPassMap = function(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(k => {
+      const v = raw[k];
+      if (!v || typeof v !== 'object') return;
+      const nama = String(v.namaSantri || v.namaAsli || v.nama || '').trim();
+      if (!nama) return;
+      out[k] = Object.assign({}, v, {
+        namaAsli: nama,
+        namaSantri: nama,
+        password: v.password !== undefined && v.password !== null ? String(v.password) : ''
+      });
+    });
+    return out;
+  };
   window.__izyProxyCallWorker = callWorker;
   window.__izyWrapFirebaseCompat = function () {
     if (!window.firebase || window.firebase.__izyPatched) return;
@@ -24019,13 +24035,14 @@ let inboxSesiAktifNamaID = "";
       btnVerif.disabled = true;
 
       try {
-        const snapshot = await apiGet("biodata", "password_santri");
+        const snapshot = await apiGet("biodata", "identitas_santri");
         let valid = false;
 
         if (snapshot.exists()) {
           snapshot.forEach(child => {
-            const data = child.val();
-            if (data && data.namaAsli && data.namaAsli.toLowerCase() === inboxTargetNamaDariList.toLowerCase() && String(data.password) === String(inputPass)) {
+            const data = child.val() || {};
+            const n = String(data.namaSantri || data.namaAsli || '').trim().toLowerCase();
+            if (n && n === inboxTargetNamaDariList.trim().toLowerCase() && data.password !== undefined && String(data.password) === String(inputPass)) {
               valid = true;
             }
           });
@@ -24057,12 +24074,13 @@ let inboxSesiAktifNamaID = "";
       btnLogin.disabled = true;
 
       try {
-        const snapshot = await apiGet("biodata", "password_santri");
+        const snapshot = await apiGet("biodata", "identitas_santri");
         let valid = false;
         if (snapshot.exists()) {
           snapshot.forEach(child => {
-            const data = child.val();
-            if (data && data.namaAsli && data.namaAsli.toLowerCase() === selectNama.toLowerCase() && String(data.password) === String(inputPass)) {
+            const data = child.val() || {};
+            const n = String(data.namaSantri || data.namaAsli || '').trim().toLowerCase();
+            if (n && n === selectNama.trim().toLowerCase() && data.password !== undefined && String(data.password) === String(inputPass)) {
               valid = true;
             }
           });
@@ -27424,13 +27442,10 @@ let inboxSesiAktifNamaID = "";
       const radioHalanganIya = document.getElementById('ay_halanganIya');
 
       try {
-        let [snapId, snapPass] = await Promise.all([
-          apiGet("biodata", "identitas_santri"),
-          apiGet("biodata", "password_santri")
-        ]);
+        let snapId = await apiGet("biodata", "identitas_santri");
 
         let dataId = snapId.exists() ? snapId.val() : null;
-        let dataPass = snapPass.exists() ? snapPass.val() : null;
+        let dataPass = dataId && window.__izyNormSantriPassMap ? window.__izyNormSantriPassMap(dataId) : dataId;
 
         if (dataId) {
           for (const key in dataId) {
@@ -32166,7 +32181,7 @@ let inboxSesiAktifNamaID = "";
     Swal.fire({ title: 'Menyimpan password...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
     try {
-      const node = _currentUser.role === 'guru' ? 'identitas_staf' : 'password_santri';
+      const node = _currentUser.role === 'guru' ? 'identitas_staf' : 'identitas_santri';
       const proxyUrl = window.WORKER_PROXY_URL || 'https://proxy-biodata-jurnal.nurwalad88.workers.dev/';
 
       const resGet = await fetch(proxyUrl, {
@@ -32176,7 +32191,9 @@ let inboxSesiAktifNamaID = "";
       }).then(r => r.json());
 
       const rawNodeData = (resGet && resGet.data) ? resGet.data : {};
-      const nodeData = (_currentUser.role === 'guru' && window.__izyNormStafMap) ? window.__izyNormStafMap(rawNodeData) : rawNodeData;
+      const nodeData = _currentUser.role === 'guru'
+        ? (window.__izyNormStafMap ? window.__izyNormStafMap(rawNodeData) : rawNodeData)
+        : (window.__izyNormSantriPassMap ? window.__izyNormSantriPassMap(rawNodeData) : rawNodeData);
       const targetNorm = normKey(_currentUser.nama);
       let foundKey = null;
       let foundVal = null;
@@ -32200,19 +32217,21 @@ let inboxSesiAktifNamaID = "";
         return;
       }
 
-      const targetKey = foundKey || _currentUser.nama.replace(/[\.\#\$\[\]\/]/g, '_');
+      if (!foundKey) {
+        Swal.fire('Data Tidak Ditemukan', `Akun "${_currentUser.nama}" belum ditemukan di ${node}.`, 'error');
+        return;
+      }
+      const targetKey = foundKey;
       const nowStr = new Date().toLocaleString('id-ID');
-      const payload = (foundVal && typeof foundVal === 'object')
-        ? { ...foundVal, password: formValues.newPass, updateTerakhir: nowStr }
-        : { namaAsli: _currentUser.nama, password: formValues.newPass, updateTerakhir: nowStr };
+      const payload = { password: formValues.newPass, updateTerakhir: nowStr };
 
-      // Simpan melalui Cloudflare Worker proxy (tanpa URL Firebase langsung)
+      // Simpan melalui Cloudflare Worker proxy (update field saja agar biodata lain tetap aman)
       const putRes = await fetch(proxyUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           db: 'biodata',
-          action: 'set',
+          action: 'update',
           path: `${node}/${encodeURIComponent(targetKey)}`,
           data: payload
         })
@@ -32320,12 +32339,13 @@ let inboxSesiAktifNamaID = "";
         body: JSON.stringify({ db: 'biodata', action: 'get', path: path })
       }).then(r => r.json()).then(r => (r && r.data) ? r.data : {});
 
-      const [passStaf, passSantri, idStaf, idSantri] = await Promise.all([
-        fetchPath('identitas_staf').then(d => window.__izyNormStafMap ? window.__izyNormStafMap(d) : d),
-        fetchPath('password_santri'),
+      const [idStafRaw, idSantri] = await Promise.all([
         fetchPath('identitas_staf'),
         fetchPath('identitas_santri')
       ]);
+      const idStaf = idStafRaw || {};
+      const passStaf = window.__izyNormStafMap ? window.__izyNormStafMap(idStaf) : idStaf;
+      const passSantri = window.__izyNormSantriPassMap ? window.__izyNormSantriPassMap(idSantri) : (idSantri || {});
 
       if (idStaf && window.__izyUpdateInactiveStafFromIdentitas) {
         window.__izyUpdateInactiveStafFromIdentitas(idStaf);
