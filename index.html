@@ -6698,7 +6698,7 @@
                         <i class="fa-solid fa-user-graduate"></i>
                       </div>
                       <div class="min-w-0">
-                        <div id="inboxDisplayNama" class="text-xs font-black text-teal-950 uppercase truncate">Memuat Nama...</div>
+                        <div id="inboxDisplayNama" class="text-xs font-black text-teal-950 truncate">Memuat Nama...</div>
                         <div class="text-[9px] font-bold text-teal-600">Status: Terhubung</div>
                       </div>
                     </div>
@@ -20856,7 +20856,7 @@ ${bodyHtml}
           allStudents.forEach((student, index) => {
             const dataAbsen = rekapBulan[bln][student.nama.toLowerCase()];
             wsBulan.addRow([
-              index + 1, student.nama.toUpperCase(), student.kls, config.efektif,
+              index + 1, student.nama, student.kls, config.efektif,
               hitungHari(dataAbsen.totalS), hitungHari(dataAbsen.totalI), hitungHari(dataAbsen.totalA)
             ]);
           });
@@ -20881,7 +20881,7 @@ ${bodyHtml}
               const iHari = hitungHari(rekapTotal[key].totalI);
               const aHari = hitungHari(rekapTotal[key].totalA);
               const persen = (((totalHariEfektifSemester - (sHari + iHari + aHari)) / totalHariEfektifSemester) * 100).toFixed(1);
-              ws.addRow([index + 1, student.nama.toUpperCase(), gender, sHari, iHari, aHari, persen + "%"]);
+              ws.addRow([index + 1, student.nama, gender, sHari, iHari, aHari, persen + "%"]);
             });
 
             ws.columns = [{ width: 6 }, { width: 42 }, { width: 7 }, { width: 8 }, { width: 8 }, { width: 8 }, { width: 13 }];
@@ -23594,7 +23594,7 @@ ${bodyHtml}
         const nameClass = isTop4 ? "text-sky-600 font-extrabold" : "text-slate-800 font-bold";
         return `<tr class="hover:bg-teal-50/40 even:bg-slate-50/50 transition">
           <td class="py-2.5 px-2 ${rankClass}">${item.originalRank}</td>
-          <td class="py-2.5 px-3 text-left uppercase truncate ${nameClass}">${escapeHtml(item.nama)}</td>
+          <td class="py-2.5 px-3 text-left truncate ${nameClass}">${escapeHtml(item.nama)}</td>
           <td class="py-2.5 px-2 font-bold text-slate-600">${item.kbm30.toFixed(1)}</td>
           <td class="py-2.5 px-2 font-bold text-slate-600">${item.kst30.toFixed(1)}</td>
           <td class="py-2.5 px-2 font-bold text-slate-600">${item.adab40.toFixed(1)}</td>
@@ -23731,7 +23731,7 @@ ${bodyHtml}
           const row = mainSheet.getRow(rowIndex);
           row.values = [
             rankVal,
-            String(item.nama || '').toUpperCase(),
+            String(item.nama || ''),
             Number(item.kbm30 || 0),
             Number(item.kst30 || 0),
             Number(item.adab40 || 0),
@@ -23783,7 +23783,7 @@ ${bodyHtml}
           sortedSub.forEach((item, index) => {
             const subRowIndex = index + 3;
             const row = ws.getRow(subRowIndex);
-            row.values = [index + 1, String(item.nama || '').toUpperCase(), Number(item[komp.key] || 0)];
+            row.values = [index + 1, String(item.nama || ''), Number(item[komp.key] || 0)];
             row.height = 20;
             row.eachCell((cell, colNumber) => {
               applyAmalStyle(cell, colNumber, subRowIndex, true, { isTop4: (index + 1) <= 4 });
@@ -23943,7 +23943,7 @@ ${bodyHtml}
         tbody.innerHTML = pageData.map((item, idx) => `
           <tr class="hover:bg-teal-50/40 even:bg-slate-50/50 transition">
             <td class="py-2 px-2.5 text-center font-bold text-slate-500">${start + idx + 1}</td>
-            <td class="py-2 px-3 text-left font-extrabold text-slate-800 uppercase">${escapeHtml(item.namaSantri)}</td>
+            <td class="py-2 px-3 text-left font-extrabold text-slate-800">${escapeHtml(item.namaSantri)}</td>
             <td class="py-2 px-2.5 text-center font-bold text-slate-600">${escapeHtml(item.kelas)}</td>
             <td class="py-2 px-2.5 text-center font-semibold text-slate-600">${escapeHtml(item.kategori)}</td>
             <td class="py-2 px-2.5 text-center font-semibold text-slate-600">${escapeHtml(item.jumlahJuz)}</td>
@@ -24531,7 +24531,7 @@ let inboxSesiAktifNamaID = "";
                   <i class="fa-solid fa-user-graduate"></i>
                 </div>
                 <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-slate-800 uppercase truncate">${escapeHtml(item.namaSantri)}</div>
+                  <div class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(item.namaSantri)}</div>
                   <div class="${metaClass} truncate">${infoText}</div>
                 </div>
               </div>
@@ -33613,7 +33613,7 @@ let inboxSesiAktifNamaID = "";
             <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-[11px] font-black shadow-sm ${noCls}">${no}</span>
             <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${badgeCls}">${badgeText}</span>
           </div>
-          <div class="mt-2.5 text-[11px] font-extrabold text-slate-700 uppercase tracking-wide truncate" title="${namaEsc}">${namaEsc}</div>
+          <div class="mt-2.5 text-[11px] font-extrabold text-slate-700 tracking-wide truncate" title="${namaEsc}">${namaEsc}</div>
           <div class="mt-1 text-sm font-black font-mono tracking-tight truncate ${valCls}" title="${formatRupiahSaldo(val)}">${formatRupiahSaldo(val)}</div>
         </div>`;
     }).join("");
