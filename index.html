@@ -20703,7 +20703,7 @@ ${bodyHtml}
       try {
         const [snapBio, resAbs] = await Promise.all([
           apiGet("biodata", "identitas_santri"),
-          fetch("https://__izy_proxy__/nilaikbm/absensi_kbm.json")
+          fetch("https://__izy_proxy__/nilai_kbm/absensi_kbm.json")
         ]);
         if (!resAbs.ok) throw new Error("Gagal mengambil absensi KBM (HTTP " + resAbs.status + ")");
         const biodata = (snapBio && snapBio.val()) || {};
@@ -20756,7 +20756,7 @@ ${bodyHtml}
         const rekapBulan = {};
         urutanBulan.forEach(bln => { rekapBulan[bln] = {}; });
         allStudents.forEach(s => {
-          const key = s.nama.toLowerCase();
+          const key = String(s.nama).trim().toLowerCase();
           rekapTotal[key] = { totalS: 0, totalI: 0, totalA: 0 };
           urutanBulan.forEach(bln => { rekapBulan[bln][key] = { totalS: 0, totalI: 0, totalA: 0 }; });
         });
@@ -20771,7 +20771,7 @@ ${bodyHtml}
             if (!mapelObj || typeof mapelObj !== 'object') return;
             Object.values(mapelObj).forEach(d => {
               if (d && d.nama) {
-                const key = d.nama.toLowerCase();
+                const key = String(d.nama).trim().toLowerCase();
                 if (rekapTotal[key]) {
                   if (d.s1 || d.s2) rekapTotal[key].totalS++;
                   if (d.i1 || d.i2) rekapTotal[key].totalI++;
