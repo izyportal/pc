@@ -282,13 +282,13 @@
     Object.keys(raw).forEach(k => {
       const v = raw[k];
       if (!v || typeof v !== 'object') return;
-      const nama = String(v.namaUstadz || v.namaAsli || '').trim();
+      const nama = String(v.namaStaf || v.namaAsli || '').trim();
       const kode = String(v.kodeUstadz !== undefined ? v.kodeUstadz : (v.id || '')).trim();
       out[k] = Object.assign({}, v, {
         id: kode,
         kodeUstadz: kode,
         namaAsli: nama,
-        namaUstadz: nama,
+        namaStaf: nama,
         password: v.password !== undefined && v.password !== null ? String(v.password) : ''
       });
     });
@@ -18570,9 +18570,9 @@ ${bodyHtml}
       if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('input_tasmi')) return;
       const inputPass = document.getElementById('itm_inputPass');
       const pass = inputPass ? inputPass.value : '';
-      const namaUstadz = itm_pending ? itm_pending.ustadz : '';
+      const namaStaf = itm_pending ? itm_pending.ustadz : '';
       if (!pass) { alert('Password tidak boleh kosong!'); return; }
-      if (pass === itm_passwordStaf[namaUstadz]) {
+      if (pass === itm_passwordStaf[namaStaf]) {
         window.itm_tutupModal();
         itm_eksekusiSimpan();
       } else {
@@ -18656,8 +18656,8 @@ ${bodyHtml}
           }
           stafSnap.forEach((child) => {
             const data = child.val();
-            if (data && data.namaUstadz) {
-              const nm = data.namaUstadz.trim();
+            if (data && data.namaStaf) {
+              const nm = data.namaStaf.trim();
               const stKerja = String(data.statusKerja || '').trim().toLowerCase();
               if (stKerja !== 'tidak aktif') daftarUstadz.push(nm);
             }
@@ -18865,8 +18865,8 @@ ${bodyHtml}
           }
           stafSnap.forEach((child) => {
             const data = child.val();
-            if (data && typeof data.namaUstadz === "string" && data.namaUstadz.trim()) {
-              const nm = data.namaUstadz.trim();
+            if (data && typeof data.namaStaf === "string" && data.namaStaf.trim()) {
+              const nm = data.namaStaf.trim();
               const stKerja = String(data.statusKerja || '').trim().toLowerCase();
               if (stKerja === 'tidak aktif') {
                 nutNonAktifSet.add(nut_normalisasiNama(nm));
@@ -19459,8 +19459,8 @@ ${bodyHtml}
 
         const kamusGuru = {};
         Object.values(stafObj).forEach(data => {
-          if (data && (data.namaAsli || data.namaUstadz) && (data.kodeUstadz || data.id)) {
-            kamusGuru[String(data.namaAsli || data.namaUstadz).trim()] = String(data.kodeUstadz || data.id).trim();
+          if (data && (data.namaAsli || data.namaStaf) && (data.kodeUstadz || data.id)) {
+            kamusGuru[String(data.namaAsli || data.namaStaf).trim()] = String(data.kodeUstadz || data.id).trim();
           }
         });
 
@@ -21212,7 +21212,7 @@ ${bodyHtml}
 
         const masterData = Object.keys(data)
           .map(key => ({ id: key, ...data[key] }))
-          .sort((a, b) => (a.namaUstadz || "").localeCompare(b.namaUstadz || ""));
+          .sort((a, b) => (a.namaStaf || "").localeCompare(b.namaStaf || ""));
 
         const formatTanggal = (tgl) => {
           if (!tgl) return "-";
@@ -21298,7 +21298,7 @@ ${bodyHtml}
           if (s.statusKawin === "Belum") statusKawinTeks = "Belum Menikah";
           const row = ws.addRow([
             index + 1,
-            s.namaUstadz || "-",
+            s.namaStaf || "-",
             s.kelamin || "-",
             s.tempatLahir || "-",
             s.tglLahir ? formatTanggal(s.tglLahir) : "-",
@@ -22576,7 +22576,7 @@ ${bodyHtml}
           if (!st || typeof st !== 'object') return;
           const stKerja = String(st.statusKerja || '').trim().toLowerCase();
           if (stKerja === 'tidak aktif') {
-            const nm = String(st.namaUstadz || st.nama || '').trim();
+            const nm = String(st.namaStaf || st.nama || '').trim();
             if (nm) next.add(window.__izyNormStafName(nm));
           }
         });
@@ -22643,8 +22643,8 @@ ${bodyHtml}
             }
           }
 
-          if (obj.hasOwnProperty('namaUstadz') && obj.namaUstadz) {
-            let nu = String(obj.namaUstadz).trim();
+          if (obj.hasOwnProperty('namaStaf') && obj.namaStaf) {
+            let nu = String(obj.namaStaf).trim();
             if (nu && nu !== "-") {
               if (!mapUstadz[nu]) {
                 mapUstadz[nu] = { nama: nu, isPendidik: false, isPengasuh: false, gender: '' };
@@ -22663,10 +22663,12 @@ ${bodyHtml}
 
               if (isJobElementActive(obj.statusJob1)) mapUstadz[nu].isPendidik = true;
               if (isJobElementActive(obj.statusJob2)) mapUstadz[nu].isPengasuh = true;
+              if (isJobElementActive(obj.statusJob3)) mapUstadz[nu].isKaryawan = true;
               
               for (let prop in obj) {
                 if (obj[prop] === 'statusJob1') mapUstadz[nu].isPendidik = true;
                 if (obj[prop] === 'statusJob2') mapUstadz[nu].isPengasuh = true;
+                if (obj[prop] === 'statusJob3') mapUstadz[nu].isKaryawan = true;
               }
             }
           }
@@ -25027,8 +25029,8 @@ let inboxSesiAktifNamaID = "";
       window._ctLastUstadzData = ustadzData;
       const tBody = document.getElementById("ct_tableBodyUstadz");
       let rowsHtml = "";
-      const namaUstadzArray = Object.keys(ustadzData).sort();
-      namaUstadzArray.forEach((nama, index) => {
+      const namaStafArray = Object.keys(ustadzData).sort();
+      namaStafArray.forEach((nama, index) => {
         const stat = ustadzData[nama];
         stat.anggota.sort((a, b) => {
           if (a.status === b.status) return a.nama.localeCompare(b.nama);
@@ -25207,7 +25209,7 @@ let inboxSesiAktifNamaID = "";
       for (const santriName in globalDataCT) {
         const santri = globalDataCT[santriName];
         const kelasNum = parseInt(santri.latest.kelas) || 7;
-        const namaUstadz = santri.latest.ustadz || "Tanpa Pembimbing";
+        const namaStaf = santri.latest.ustadz || "Tanpa Pembimbing";
         const targetList = kurikulumCT[kelasNum] && kurikulumCT[kelasNum][1] ? kurikulumCT[kelasNum][1] : kurikulumCT["7"][1];
         let statusTuntas = true;
         for (const item of targetList) {
@@ -25229,9 +25231,9 @@ let inboxSesiAktifNamaID = "";
           }
           if (!isTercapai) { statusTuntas = false; break; }
         }
-        if (!ustadzRekap[namaUstadz]) ustadzRekap[namaUstadz] = { tuntas: 0, belumTuntas: 0, anggota: [] };
-        ustadzRekap[namaUstadz].anggota.push({ nama: santriName, status: statusTuntas, kelas: santri.latest.kelas, capaian: santri.highest.namaSurat + " : " + santri.highest.ayatAkhir });
-        if (statusTuntas) ustadzRekap[namaUstadz].tuntas += 1; else ustadzRekap[namaUstadz].belumTuntas += 1;
+        if (!ustadzRekap[namaStaf]) ustadzRekap[namaStaf] = { tuntas: 0, belumTuntas: 0, anggota: [] };
+        ustadzRekap[namaStaf].anggota.push({ nama: santriName, status: statusTuntas, kelas: santri.latest.kelas, capaian: santri.highest.namaSurat + " : " + santri.highest.ayatAkhir });
+        if (statusTuntas) ustadzRekap[namaStaf].tuntas += 1; else ustadzRekap[namaStaf].belumTuntas += 1;
       }
 
       loadingArea.classList.add("hidden");
@@ -29532,8 +29534,8 @@ let inboxSesiAktifNamaID = "";
     // ============================================================
     window.exportCapaianTahfizhExcel = async function() {
       const dataObj = window._ctLastUstadzData || {};
-      const namaUstadzArr = Object.keys(dataObj).sort((a, b) => a.localeCompare(b, 'id-ID'));
-      if (!namaUstadzArr.length) {
+      const namaStafArr = Object.keys(dataObj).sort((a, b) => a.localeCompare(b, 'id-ID'));
+      if (!namaStafArr.length) {
         return Swal.fire('Info', 'Data Capaian Beban Tahfizh belum termuat. Silakan buka menu Capaian Beban Tahfizh terlebih dahulu.', 'info');
       }
       const now = new Date();
@@ -29579,7 +29581,7 @@ let inboxSesiAktifNamaID = "";
 
       let totAll = 0, totTuntas = 0, totBelum = 0;
       const detailRows = [];
-      namaUstadzArr.forEach((namaU, idx) => {
+      namaStafArr.forEach((namaU, idx) => {
         const st = dataObj[namaU] || { anggota: [] };
         const anggota = Array.isArray(st.anggota) ? st.anggota : [];
         const tuntas = anggota.filter(m => !!m.status).length;
@@ -29601,9 +29603,9 @@ let inboxSesiAktifNamaID = "";
         });
       });
 
-      const rTot = ws1.getRow(4 + namaUstadzArr.length);
+      const rTot = ws1.getRow(4 + namaStafArr.length);
       rTot.height = 22;
-      ws1.mergeCells(4 + namaUstadzArr.length, 1, 4 + namaUstadzArr.length, 2);
+      ws1.mergeCells(4 + namaStafArr.length, 1, 4 + namaStafArr.length, 2);
       rTot.getCell(1).value = 'TOTAL KESELURUHAN';
       rTot.getCell(3).value = totAll;
       rTot.getCell(4).value = totTuntas;
@@ -30258,7 +30260,7 @@ let inboxSesiAktifNamaID = "";
         Object.keys(obj).forEach(function(k){
           var v = obj[k];
           if(!v || typeof v !== 'object' || !v.password) return;
-          var nm = v.namaAsli || v.namaUstadz || k;
+          var nm = v.namaAsli || v.namaStaf || k;
           if(ADMIN_KEYS.indexOf(k) !== -1 || admNormSet.indexOf(normAdm(nm)) !== -1){
             allowed.push(String(v.password));
           }
@@ -32922,9 +32924,9 @@ let inboxSesiAktifNamaID = "";
       }
       const guruNonAktifSet = new Set();
       Object.values(idStaf || {}).forEach(v => {
-        if (!v || !v.namaUstadz) return;
+        if (!v || !v.namaStaf) return;
         if (String(v.statusKerja || '').trim().toLowerCase() === 'tidak aktif') {
-          guruNonAktifSet.add(normKey(String(v.namaUstadz).trim()));
+          guruNonAktifSet.add(normKey(String(v.namaStaf).trim()));
         }
       });
       const guruMap = new Map();
@@ -32937,8 +32939,8 @@ let inboxSesiAktifNamaID = "";
         guruMap.set(normKey(nama), { nama, role: 'guru', password: pwd });
       });
       Object.values(idStaf || {}).forEach(v => {
-        if (!v || !v.namaUstadz) return;
-        const nama = String(v.namaUstadz).trim();
+        if (!v || !v.namaStaf) return;
+        const nama = String(v.namaStaf).trim();
         const nk = normKey(nama);
         if (guruNonAktifSet.has(nk)) return;
         if (!guruMap.has(nk)) {
@@ -36526,7 +36528,7 @@ Bendahara IZY`;
         if (!val || typeof val !== 'object') return;
         const job2 = String(val.statusJob2 || '').trim();
         const statusKerja = String(val.statusKerja || 'Aktif').trim().toLowerCase();
-        const nama = String(val.namaUstadz || '').trim();
+        const nama = String(val.namaStaf || '').trim();
         if (job2 !== '' && nama !== '' && statusKerja !== 'nonaktif' && statusKerja !== 'keluar' && statusKerja !== 'resign') {
           _stafJob2.push({ key, nama, statusJob2: job2, kelamin: String(val.kelamin || '').trim() });
         }
@@ -37048,7 +37050,7 @@ Bendahara IZY`;
       let matched = null;
       Object.values(pwData).forEach(v => {
         if (!v || typeof v !== 'object') return;
-        if (normName((v.namaAsli || v.namaUstadz || '')) === targetNorm) matched = v;
+        if (normName((v.namaAsli || v.namaStaf || '')) === targetNorm) matched = v;
       });
       if (!matched) {
         notify('Akun password untuk staf ini tidak ditemukan.', 'error');
@@ -37162,7 +37164,7 @@ Bendahara IZY`;
     const list = [];
     Object.values(rawObj).forEach(v => {
       if (!v || typeof v !== 'object') return;
-      const namaRaw = v.namaSantri || v.nama || v.namaAsli || v.namaUstadz || v.Nama || v['Nama Lengkap'] || '';
+      const namaRaw = v.namaSantri || v.nama || v.namaAsli || v.namaStaf || v.Nama || v['Nama Lengkap'] || '';
       const nama = angToTitle(namaRaw);
       if (!nama) return;
       const statusRaw = String(v.statusSantri || 'aktif').trim().toLowerCase();
