@@ -25886,7 +25886,7 @@ let inboxSesiAktifNamaID = "";
           lisanRaw,
           pengembanganDiriRaw
         ] = await Promise.all([
-          apiGet("biodata", "/").catch(() => ({ val: () => ({}) })),
+          apiGet("biodata", "identitas_santri").catch(() => ({ val: () => ({}) })),
           izyFastRtdbGet(dbKBM, "https://__izy_proxy__/nilai_kbm", "master_mapel", forceReload).catch(() => ({})),
           window.kbmFetchAllAkademik(forceReload).catch(() => ({})),
           izyFastRtdbGet(dbKBM, "https://__izy_proxy__/nilai_kbm", "absensi_kbm", forceReload).catch(() => ({})),
@@ -25923,22 +25923,31 @@ let inboxSesiAktifNamaID = "";
         }
 
         const biodataMap = {};
+        const biodataCompactMap = {};
+        const crNormKey = (s) => crBersihkanTeks(s).toUpperCase().replace(/\s+/g, ' ').trim();
+        const crCompactKey = (s) => crBersihkanTeks(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
         function scanBioCr(obj) {
           if (typeof obj === 'object' && obj !== null) {
             if (Object.prototype.hasOwnProperty.call(obj, 'namaSantri') && obj.namaSantri) {
-              const normName = crBersihkanTeks(obj.namaSantri).toUpperCase();
+              const normName = crNormKey(obj.namaSantri);
+              const compactName = crCompactKey(obj.namaSantri);
+              const nisVal = crBersihkanTeks(obj.nis);
+              const nisnVal = crBersihkanTeks(obj.nisn);
               if (normName) {
-                biodataMap[normName] = {
-                  nisn: crBersihkanTeks(obj.nisn) || "-",
-                  nis: crBersihkanTeks(obj.nis) || ""
+                const prev = biodataMap[normName] || {};
+                const entry = {
+                  nisn: nisnVal || prev.nisn || "-",
+                  nis: nisVal || prev.nis || ""
                 };
+                biodataMap[normName] = entry;
+                if (compactName) biodataCompactMap[compactName] = entry;
               }
             } else {
               for (const k in obj) scanBioCr(obj[k]);
             }
           }
         }
-        scanBioCr(snapBio.val() || {});
+        scanBioCr((snapBio && typeof snapBio.val === 'function' ? snapBio.val() : snapBio) || {});
 
         const absensiMap = {};
         if (absRaw && typeof absRaw === 'object') {
@@ -26181,8 +26190,8 @@ let inboxSesiAktifNamaID = "";
 
           const rankTotal = resRapor.length;
           const santriList = resRapor.map((santri, idx) => {
-            const normName = santri.nama.toUpperCase().trim();
-            const bioInfo = biodataMap[normName] || { nisn: "-", nis: "" };
+            const normName = crNormKey(santri.nama);
+            const bioInfo = biodataMap[normName] || biodataCompactMap[crCompactKey(santri.nama)] || { nisn: "-", nis: "" };
             const hData = hafalanMap[normName];
             let totalJuzSelesai = 0;
             let ziyadahTeks = "-";
