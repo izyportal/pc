@@ -24963,6 +24963,10 @@ let inboxSesiAktifNamaID = "";
 
     let globalDataCT = {};
     let listNamaSantriCT = [];
+    window.getSurahNumCT = getSurahNumCT;
+    window.kurikulumCT = kurikulumCT;
+    window.globalDataCT = globalDataCT;
+    window.listNamaSantriCT = listNamaSantriCT;
 
     // --- Countdown Ujian Tahfizh ---
     (function () {
@@ -25197,6 +25201,8 @@ let inboxSesiAktifNamaID = "";
       });
 
       listNamaSantriCT = Object.keys(globalDataCT).sort();
+      window.globalDataCT = globalDataCT;
+      window.listNamaSantriCT = listNamaSantriCT;
       const ustadzRekap = {};
       for (const santriName in globalDataCT) {
         const santri = globalDataCT[santriName];
@@ -29682,16 +29688,20 @@ let inboxSesiAktifNamaID = "";
       t3.alignment = { horizontal: 'center', vertical: 'middle' };
       ws3.getRow(1).height = 28;
 
+      const ctNames = Array.isArray(window.listNamaSantriCT) ? window.listNamaSantriCT : [];
+      const ctData = window.globalDataCT || {};
+      const ctKurikulum = window.kurikulumCT;
+      const ctGetSurahNum = typeof window.getSurahNumCT === 'function' ? window.getSurahNumCT : null;
       const belumRows = [];
       detailRows.filter(d => d.status !== 'TUNTAS').forEach(d => {
-        const keyNama = (typeof listNamaSantriCT !== 'undefined' ? listNamaSantriCT : []).find(n => n.toLowerCase() === String(d.nama || '').toLowerCase().trim());
-        const santriObj = (keyNama && typeof globalDataCT !== 'undefined') ? globalDataCT[keyNama] : null;
-        if (santriObj && typeof kurikulumCT !== 'undefined' && typeof getSurahNumCT === 'function') {
+        const keyNama = ctNames.find(n => n.toLowerCase().trim() === String(d.nama || '').toLowerCase().trim());
+        const santriObj = keyNama ? ctData[keyNama] : null;
+        if (santriObj && ctKurikulum && ctGetSurahNum) {
           const klsNum = parseInt(santriObj.latest?.kelas) || parseInt(d.kelas) || 7;
-          const targetList = (kurikulumCT[klsNum] && kurikulumCT[klsNum][1]) ? kurikulumCT[klsNum][1] : (kurikulumCT['7'] ? kurikulumCT['7'][1] : []);
+          const targetList = (ctKurikulum[klsNum] && ctKurikulum[klsNum][1]) ? ctKurikulum[klsNum][1] : (ctKurikulum['7'] ? ctKurikulum['7'][1] : []);
           let foundIncomplete = false;
           targetList.forEach(item => {
-            const tSurahNum = getSurahNumCT(item.nama);
+            const tSurahNum = ctGetSurahNum(item.nama);
             const hist = (santriObj.history || []).filter(rec => rec.surahNum === tSurahNum).sort((a, b) => a.ayatMulai - b.ayatMulai);
             const merged = [];
             hist.forEach(rec => {
