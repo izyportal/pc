@@ -4304,6 +4304,56 @@
                       <option value="3">3 : Teguran Keras</option>
                     </select>
                   </div>
+                  <div id="adabPoinPengasuhanWrap" class="md:col-span-2 hidden rounded-lg border border-teal-200 bg-teal-50/70 p-3 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <div>
+                        <label class="block text-[10px] font-bold text-teal-900 uppercase tracking-wide">
+                          <i class="fa-solid fa-square-check mr-1 text-teal-700"></i> Poin Adab dalam Pengasuhan (Pilih 1 atau Lebih)
+                        </label>
+                        <p class="text-[9px] text-teal-700 font-medium mt-0.5">Tersinkron ke Rapor 3A (Bagian E). Nilai awal tiap poin 100 (9 &times; 100 = 900 &divide; 9 = 100).</p>
+                      </div>
+                      <span id="adabPoinCountBadge" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-teal-800 text-white">0 dipilih</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Kedisiplinan" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>1. Kedisiplinan</span>
+                      </label>
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Kebersihan" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>2. Kebersihan</span>
+                      </label>
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Tanggungjawab" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>3. Tanggungjawab</span>
+                      </label>
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Sopan Santun" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>4. Sopan Santun</span>
+                      </label>
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Percaya Diri" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>5. Percaya Diri</span>
+                      </label>
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Kompetitif" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>6. Kompetitif</span>
+                      </label>
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Hubungan Sosial" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>7. Hubungan Sosial</span>
+                      </label>
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Kejujuran" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>8. Kejujuran</span>
+                      </label>
+                      <label class="flex items-center gap-2 p-2 rounded-md border border-teal-200 bg-white hover:bg-teal-50 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:border-teal-600 has-[:checked]:bg-teal-100/70 has-[:checked]:text-teal-950">
+                        <input type="checkbox" name="adabPoinPengasuhan" value="Pelaksanaan Ibadah" class="w-3.5 h-3.5 accent-teal-700 rounded cursor-pointer">
+                        <span>9. Pelaksanaan Ibadah</span>
+                      </label>
+                    </div>
+                    <p id="adabPoinPreview" class="text-[9px] text-slate-600 font-semibold mt-2"></p>
+                  </div>
                   <div class="md:col-span-2">
                     <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">Yang Membuat Laporan</label>
                     <select id="adabPelapor" required class="w-full p-2 text-xs border border-slate-300 rounded-md focus:ring-1 focus:ring-teal-600 bg-white outline-none font-bold shadow-sm">
@@ -14971,15 +15021,55 @@ ${bodyHtml}
       document.getElementById('adabKelamin').value = kelaminSantri[s] || "";
     });
 
+    function adabUpdatePoinPengasuhanUI() {
+      const wrap = document.getElementById('adabPoinPengasuhanWrap');
+      const aspekEl = document.getElementById('adabAspek');
+      const badge = document.getElementById('adabPoinCountBadge');
+      const preview = document.getElementById('adabPoinPreview');
+      const skorVal = parseInt(document.getElementById('adabSkor')?.value, 10) || 0;
+      if (!wrap || !aspekEl) return;
+      const isPengasuhan = aspekEl.value === 'Adab dalam Pengasuhan';
+      wrap.classList.toggle('hidden', !isPengasuhan);
+      const checked = Array.from(wrap.querySelectorAll('input[name="adabPoinPengasuhan"]:checked')).map(cb => cb.value);
+      if (badge) badge.textContent = checked.length + ' dipilih';
+      if (preview) {
+        if (!isPengasuhan || checked.length === 0) {
+          preview.textContent = 'Centang minimal 1 poin yang perlu dikurangi nilainya pada Rapor 3A.';
+        } else if (skorVal > 0) {
+          preview.textContent = `Pengurangan: -${skorVal} pada masing-masing dari ${checked.length} poin terpilih (${checked.join(', ')}).`;
+        } else {
+          preview.textContent = `${checked.length} poin terpilih. Pilih skor pengurangan (1/2/3) di sebelah kanan.`;
+        }
+      }
+    }
+    document.getElementById('adabAspek').addEventListener('change', () => {
+      if (document.getElementById('adabAspek').value !== 'Adab dalam Pengasuhan') {
+        document.querySelectorAll('#adabPoinPengasuhanWrap input[name="adabPoinPengasuhan"]').forEach(cb => { cb.checked = false; });
+      }
+      adabUpdatePoinPengasuhanUI();
+    });
+    document.getElementById('adabSkor').addEventListener('change', adabUpdatePoinPengasuhanUI);
+    document.querySelectorAll('#adabPoinPengasuhanWrap input[name="adabPoinPengasuhan"]').forEach(cb => {
+      cb.addEventListener('change', adabUpdatePoinPengasuhanUI);
+    });
+
     document.getElementById('adabForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (typeof window.cekDanBlokirInputControl === 'function' && await window.cekDanBlokirInputControl('catatan_adab')) return;
       const pelapor = document.getElementById('adabPelapor').value;
       const tgl = document.getElementById('adabTanggal').value;
+      const aspekVal = document.getElementById('adabAspek').value;
       const hariIni = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
       
       if (tgl > hariIni) {
         return Swal.fire('Perhatian', 'Tanggal kejadian tidak boleh di masa mendatang!', 'warning');
+      }
+
+      const poinPengasuhanTerpilih = aspekVal === 'Adab dalam Pengasuhan'
+        ? Array.from(document.querySelectorAll('#adabPoinPengasuhanWrap input[name="adabPoinPengasuhan"]:checked')).map(cb => cb.value)
+        : [];
+      if (aspekVal === 'Adab dalam Pengasuhan' && poinPengasuhanTerpilih.length === 0) {
+        return Swal.fire('Perhatian', 'Pilih minimal 1 ceklis poin pada Adab dalam Pengasuhan!', 'warning');
       }
       
       if (getPasswordForStaf(pelapor) === null) {
@@ -14996,7 +15086,7 @@ ${bodyHtml}
       pendingAdabPayload = {
         nama: document.getElementById('adabNamaSantri').value,
         tanggal: tgl,
-        aspek: document.getElementById('adabAspek').value,
+        aspek: aspekVal,
         kelas: document.getElementById('adabKelas').value,
         jenisKelamin: document.getElementById('adabKelamin').value,
         skor: document.getElementById('adabSkor').value,
@@ -15004,6 +15094,9 @@ ${bodyHtml}
         catatan: document.getElementById('adabCatatan').value.trim(),
         waktuSimpan: waktuSimpanIndo
       };
+      if (poinPengasuhanTerpilih.length > 0) {
+        pendingAdabPayload.poinPengasuhan = poinPengasuhanTerpilih;
+      }
 
       currentActiveModule = "adab";
       bukaModalPassword(pelapor);
@@ -16263,6 +16356,7 @@ ${bodyHtml}
             Swal.fire('Alhamdulillah', `Syukron <b>${pendingAdabPayload.pelapor}</b>, laporan Antum telah kami simpan.`, 'success');
             document.getElementById('adabForm').reset();
             document.getElementById('adabTanggal').value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+            if (typeof adabUpdatePoinPengasuhanUI === 'function') adabUpdatePoinPengasuhanUI();
           } catch(e) {
             Swal.fire('Gagal', e.message, 'error');
           } finally {
@@ -26025,15 +26119,38 @@ let inboxSesiAktifNamaID = "";
 
         const adabMinusMap = {};
         const adabCountMap = {};
+        const adabPoinMinusMap = {};
+        const CR_AKHLAK_ITEMS = [
+          'Kedisiplinan', 'Kebersihan', 'Tanggungjawab',
+          'Sopan Santun', 'Percaya Diri', 'Kompetitif',
+          'Hubungan Sosial', 'Kejujuran', 'Pelaksanaan Ibadah'
+        ];
+        const crAkhlakNormLookup = {};
+        CR_AKHLAK_ITEMS.forEach(nm => { crAkhlakNormLookup[nm.toLowerCase().replace(/[^a-z0-9]/g, '')] = nm; });
         if (adabRaw && typeof adabRaw === 'object') {
           Object.values(adabRaw).forEach(item => {
             if (item && item.nama) {
               const normName = crBersihkanTeks(item.nama).toUpperCase();
-              adabMinusMap[normName] = (adabMinusMap[normName] || 0) + (parseInt(item.skor, 10) || 0);
+              const skorNum = parseInt(item.skor, 10) || 0;
+              adabMinusMap[normName] = (adabMinusMap[normName] || 0) + skorNum;
               if (!adabCountMap[normName]) adabCountMap[normName] = { pengasuhan: 0, kbm: 0, kst: 0 };
+              if (!adabPoinMinusMap[normName]) adabPoinMinusMap[normName] = {};
               const asp = String(item.aspek || '').toLowerCase();
-              if (asp.includes('pengasuhan')) adabCountMap[normName].pengasuhan++;
-              else if (asp.includes('belajar')) adabCountMap[normName].kbm++;
+              const rawPoin = Array.isArray(item.poinPengasuhan) ? item.poinPengasuhan : [];
+              if (asp.includes('pengasuhan')) {
+                if (rawPoin.length > 0) {
+                  const ded = skorNum > 0 ? skorNum : 1;
+                  rawPoin.forEach(p => {
+                    const keyNorm = String(p || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                    const canon = crAkhlakNormLookup[keyNorm];
+                    if (canon) {
+                      adabPoinMinusMap[normName][canon] = (adabPoinMinusMap[normName][canon] || 0) + ded;
+                    }
+                  });
+                } else {
+                  adabCountMap[normName].pengasuhan++;
+                }
+              } else if (asp.includes('belajar')) adabCountMap[normName].kbm++;
               else if (asp.includes('halaqoh') || asp.includes('halaqah')) adabCountMap[normName].kst++;
             }
           });
@@ -26259,6 +26376,7 @@ let inboxSesiAktifNamaID = "";
               aHari: crHitungHari(absData.a),
               skorAdabReal,
               adabCounts: adabCountMap[normName] || { pengasuhan: 0, kbm: 0, kst: 0 },
+              adabPoinMinus: adabPoinMinusMap[normName] || {},
               pengembanganDiri: pengembanganDiriMap[normName] || null,
               nilaiLintasMinat: Object.prototype.hasOwnProperty.call(lintasMinatMap, normName) ? lintasMinatMap[normName] : null,
               nilaiLisan: nilaiLisanMap[normName] || {},
@@ -27262,6 +27380,28 @@ let inboxSesiAktifNamaID = "";
       return false;
     }
 
+    function crCalcAkhlakData(s) {
+      const ac = s?.adabCounts || { pengasuhan: 0, kbm: 0, kst: 0 };
+      const pm = s?.adabPoinMinus || {};
+      const legPeng = Number(ac.pengasuhan) || 0;
+      const legKbm = Number(ac.kbm) || 0;
+      const legKst = Number(ac.kst) || 0;
+      const list = [
+        { no: 1, nama: 'Kedisiplinan', nilai: Math.max(0, 100 - legPeng - (Number(pm['Kedisiplinan']) || 0)) },
+        { no: 2, nama: 'Kebersihan', nilai: Math.max(0, 100 - legPeng - (Number(pm['Kebersihan']) || 0)) },
+        { no: 3, nama: 'Tanggungjawab', nilai: Math.max(0, 100 - legPeng - (Number(pm['Tanggungjawab']) || 0)) },
+        { no: 4, nama: 'Sopan Santun', nilai: Math.max(0, 100 - legKbm - (Number(pm['Sopan Santun']) || 0)) },
+        { no: 5, nama: 'Percaya Diri', nilai: Math.max(0, 100 - legKbm - (Number(pm['Percaya Diri']) || 0)) },
+        { no: 6, nama: 'Kompetitif', nilai: Math.max(0, 100 - legKbm - (Number(pm['Kompetitif']) || 0)) },
+        { no: 7, nama: 'Hubungan Sosial', nilai: Math.max(0, 100 - legKst - (Number(pm['Hubungan Sosial']) || 0)) },
+        { no: 8, nama: 'Kejujuran', nilai: Math.max(0, 100 - legKst - (Number(pm['Kejujuran']) || 0)) },
+        { no: 9, nama: 'Pelaksanaan Ibadah', nilai: Math.max(0, 100 - legKst - (Number(pm['Pelaksanaan Ibadah']) || 0)) }
+      ];
+      const sum = list.reduce((a, b) => a + b.nilai, 0);
+      const avg = sum / 9;
+      return { list, sum, avg };
+    }
+
     function crBuildRapor3AHtml(s) {
       const tgl = document.getElementById('cr_tanggalCetak')?.value || '20 Desember 2026';
       const predikatHuruf = (v) => v >= 90 ? 'A' : (v >= 75 ? 'B' : (v >= 60 ? 'C' : 'D'));
@@ -27278,22 +27418,10 @@ let inboxSesiAktifNamaID = "";
       }
       const sumPengDiri = pengDiri.reduce((a, b) => a + (b.nilai !== null ? b.nilai : 0), 0);
 
-      const ac = s.adabCounts || { pengasuhan: 0, kbm: 0, kst: 0 };
-      const nPengasuhan = Math.max(0, 100 - (Number(ac.pengasuhan) || 0));
-      const nKbm = Math.max(0, 100 - (Number(ac.kbm) || 0));
-      const nKst = Math.max(0, 100 - (Number(ac.kst) || 0));
-      const akhlakList = [
-        { no: 1, nama: 'Kedisiplinan', nilai: nPengasuhan },
-        { no: 2, nama: 'Kebersihan', nilai: nPengasuhan },
-        { no: 3, nama: 'Tanggungjawab', nilai: nPengasuhan },
-        { no: 4, nama: 'Sopan Santun', nilai: nKbm },
-        { no: 5, nama: 'Percaya Diri', nilai: nKbm },
-        { no: 6, nama: 'Kompetitif', nilai: nKbm },
-        { no: 7, nama: 'Hubungan Sosial', nilai: nKst },
-        { no: 8, nama: 'Kejujuran', nilai: nKst },
-        { no: 9, nama: 'Pelaksanaan Ibadah', nilai: nKst }
-      ];
-      const sumAkhlak = akhlakList.reduce((a, b) => a + b.nilai, 0);
+      const akhlakData = crCalcAkhlakData(s);
+      const akhlakList = akhlakData.list;
+      const sumAkhlak = akhlakData.sum;
+      const avgAkhlak = akhlakData.avg;
 
       // Hitung jumlah & rerata Pelajaran Umum + Pondok (selaras dengan REKAP untuk semua kelas 7-12)
       const sumUmum = crCalcSumUmum(s);
@@ -27350,6 +27478,11 @@ let inboxSesiAktifNamaID = "";
                     <td style="text-align:center;">${item.nilai}</td>
                     <td style="text-align:center;">${predikatHuruf(item.nilai)}</td>
                   </tr>`).join('')}
+                <tr style="font-weight:700; background:#f8fafc;">
+                  <td colspan="2" style="text-align:right; padding-right:8px;">Jumlah Nilai / Rata-rata Adab (÷ 9)</td>
+                  <td style="text-align:center;">${sumAkhlak}</td>
+                  <td style="text-align:center;">${Number.isInteger(avgAkhlak) ? avgAkhlak : avgAkhlak.toFixed(2)}</td>
+                </tr>
               </tbody>
             </table>
 
@@ -27469,11 +27602,7 @@ let inboxSesiAktifNamaID = "";
       const pd = st.pengembanganDiri || {};
       const sumPengDiri = Math.round(Number(pd.arab) || 0) + Math.round(Number(pd.indonesia) || 0) + Math.round(Number(pd.inggris) || 0) + (crIsIstEligible(st) ? Math.round(Number(pd.ist) || 0) : 0);
 
-      const ac = st.adabCounts || { pengasuhan: 0, kbm: 0, kst: 0 };
-      const nPeng = Math.max(0, 100 - (Number(ac.pengasuhan) || 0));
-      const nKbm = Math.max(0, 100 - (Number(ac.kbm) || 0));
-      const nKst = Math.max(0, 100 - (Number(ac.kst) || 0));
-      const sumAkhlak = (nPeng * 3) + (nKbm * 3) + (nKst * 3);
+      const sumAkhlak = crCalcAkhlakData(st).sum;
 
       const jumlahNilai = sumUmum + sumPondok + sumPengDiri + sumAkhlak;
       const grade = rerataPondok >= 98 ? 'I' : (rerataPondok >= 95 ? 'II' : (rerataPondok >= 90 ? 'III' : '-'));
