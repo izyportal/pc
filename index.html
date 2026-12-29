@@ -283,10 +283,10 @@
       const v = raw[k];
       if (!v || typeof v !== 'object') return;
       const nama = String(v.namaStaf || v.namaAsli || '').trim();
-      const kode = String(v.kodeUstadz !== undefined ? v.kodeUstadz : (v.id || '')).trim();
+      const kode = String(v.kodeStaf !== undefined && v.kodeStaf !== null ? v.kodeStaf : (v.kodeUstadz !== undefined && v.kodeUstadz !== null ? v.kodeUstadz : (v.id || ''))).trim();
       out[k] = Object.assign({}, v, {
         id: kode,
-        kodeUstadz: kode,
+        kodeStaf: kode,
         namaAsli: nama,
         namaStaf: nama,
         password: v.password !== undefined && v.password !== null ? String(v.password) : ''
@@ -19459,8 +19459,8 @@ ${bodyHtml}
 
         const kamusGuru = {};
         Object.values(stafObj).forEach(data => {
-          if (data && (data.namaAsli || data.namaStaf) && (data.kodeUstadz || data.id)) {
-            kamusGuru[String(data.namaAsli || data.namaStaf).trim()] = String(data.kodeUstadz || data.id).trim();
+          if (data && (data.namaAsli || data.namaStaf) && (data.kodeStaf || data.kodeUstadz || data.id)) {
+            kamusGuru[String(data.namaAsli || data.namaStaf).trim()] = String(data.kodeStaf || data.kodeUstadz || data.id).trim();
           }
         });
 
